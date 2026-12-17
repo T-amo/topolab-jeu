@@ -19,7 +19,7 @@ function serveur(dossier = JEU, transforme) {
   });
 }
 /* expose les fonctions internes utiles aux essais, sans toucher au fichier */
-const expose = (nom, b) => nom !== 'index.html' ? b : Buffer.from(b.toString('utf8').replace('window.__t={', 'window.__t={ecarts,prochaine,pose1,sain,lease,route,ITEM,neufDe,PIR,ALL,LV,TEAM,CLUE,A,quests,def,link,tap,save,fill,nextM,attaque,apply,indice,setS:v=>{S=v;render()},guide:()=>guide,niv:()=>niv,mode:()=>mode,marks:()=>marks,busy:()=>busy,monte:()=>monte,render,'));
+const expose = (nom, b) => nom !== 'index.html' ? b : Buffer.from(b.toString('utf8').replace(/window\.__t=\{[^}]*\}|\/\*ACCROCHE-ESSAIS\*\//, 'window.__t={G:()=>g3,SITES,MS,check,ping,ticket,D,S:()=>S,KIND,ecarts,prochaine,pose1,sain,lease,route,ITEM,neufDe,PIR,ALL,LV,TEAM,CLUE,A,quests,def,link,tap,save,fill,nextM,attaque,apply,indice,setS:v=>{S=v;render()},guide:()=>guide,niv:()=>niv,mode:()=>mode,marks:()=>marks,busy:()=>busy,monte:()=>monte,render};'));
 
 async function navigateur() {
   return chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
@@ -39,7 +39,7 @@ async function page(nav, srv, o = {}) {
   });
   if (o.partie) await p.addInitScript(s => { if (!sessionStorage.getItem('pose')) { localStorage.setItem('topolab-entreprise-1', s); sessionStorage.setItem('pose', '1'); } }, JSON.stringify(o.partie));
   if (o.avancer === false) await p.addInitScript(() => localStorage.setItem('topolab-avancer', '0'));
-  await p.goto(srv.url);
+  await p.goto(srv.url + (o.hash || ''));
   await p.waitForSelector('#top, #mission', { timeout: 30000 });
   p.ctx = ctx;
   return p;
