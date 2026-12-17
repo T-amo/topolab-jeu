@@ -302,7 +302,7 @@ const ESSAI=true,VERSION='2.0',KEY='topolab-entreprise-1';let S={cash:0,lvl:0,do
 const JEUX={};const echange=k=>{const J=JEUX[k];({SITES,MS,PIR,LV,NEUF,KIND,CAT,ITEM}=J)};
 const PROPRE=['lvl','tickets','evo','vol'];
 function changeMonde(k){if((S.monde||1)===k)return;S.autre={...S.autre,[S.monde||1]:Object.fromEntries(PROPRE.map(c=>[c,S[c]]))};const a=S.autre[k]||{lvl:0,tickets:[],evo:[],vol:0};for(const c of PROPRE)S[c]=a[c];S.monde=k;S.tab='ville';S.cur=null;echange(k);shown=S.cash;save()}
-const chargeM3=()=>m3?Promise.resolve(m3):chargeM2().then(()=>js('simu.js')).then(()=>js('monde3.js')).then(()=>{m3=window.TopoMonde3(J);JEUX[3]=m3.jeu;ALL.push(...m3.jeu.MS,...m3.jeu.PIR);return m3});
+const chargeM3=()=>m3?Promise.resolve(m3):chargeM2().then(()=>Promise.all([js('simu.js'),js('garde.js')])).then(()=>js('monde3.js')).then(()=>{m3=window.TopoMonde3(J);JEUX[3]=m3.jeu;ALL.push(...m3.jeu.MS,...m3.jeu.PIR);return m3});
 const chargeM2=()=>m2?Promise.resolve(m2):js('monde2.js').then(()=>{m2=window.TopoMonde2(J);JEUX[2]=m2.jeu;ALL.push(...m2.jeu.MS,...m2.jeu.PIR);Object.assign(CLUE,m2.CLUE);return m2});
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 /* relit une partie enregistrée, même ancienne ou abîmée, sans rien perdre de ce qui est lisible */
@@ -455,7 +455,7 @@ function apply(id){const fg=guide&&guide.t==='regle'&&guide.d===id;const d=D(S.c
  if(v('on')){const a=+v('a').value,b=+v('b').value;if(!(a>=2&&b<=254&&a<=b))return err('Choisis une plage entre 2 et 254, avec le plus petit numéro en premier.');d.pool={on:v('on').checked,a,b}}
  if(d.rules)d.rules.forEach((r,i)=>r.a=v('r'+i).checked);if(S.cur.net.w2&&!m2.applyPlus(d,v,err))return;if(fg)finGuide();touch();close();say('Réglages de '+d.name+' enregistrés. Teste pour vérifier.');draw()}
 const minus=(n,t)=>n.dev.some(d=>t.startsWith(d.name))?t:t[0].toLowerCase()+t.slice(1);
-const start=(k,id,net)=>{S.cur={k,id,net,fails:0,v:3};mode=null;sel=null;marks=[];msg=['',''];close();save();render();say(k==='a'?'Touche un emplacement clair pour y mettre une pièce.':id==='r1'?'Touche l’emplacement vide pour y poser du matériel.':k==='t'?'Cherche la panne : teste, puis répare.':'Choisis un outil en bas pour commencer.')};
+const start=(k,id,net)=>{S.cur=net.devices?{k,id,p:net,net:{dev:[],links:[]},fails:0,v:3}:{k,id,net,fails:0,v:3};mode=null;sel=null;marks=[];msg=['',''];close();save();render();say(k==='a'?'Touche un emplacement clair pour y mettre une pièce.':net.devices?(id==='t1'?'Touche le routeur pour ouvrir sa console.':'Teste pour voir ce qui coince, puis ouvre la console d’un appareil.'):id==='r1'?'Touche l’emplacement vide pour y poser du matériel.':k==='t'?'Cherche la panne : teste, puis répare.':'Choisis un outil en bas pour commencer.')};
 let monte=0,g3=null,g3att=null,guard=-1e4,q1=0;const SLOW={hint:0,tab:140,evosuite:150,monde:300,riposte:250,jeu:300,brief:200,play:320,buy:350,sell:300,apply:350,hire:400,up:500,go:600,send:200,fix:300,quiz:320,wipe:500,film:200};let wait1=0;
 const neufDe=(i,m,n)=>({id:m.shop.id,x:m.shop.x,y:m.shop.y,t:i.t,rep:i.rep,man:i.man,q:i.q,p:i.p,max:i.max,desc:i.d,name:(i.t==='sw'?'Switch ':'')+i.n,cap:i.cap,vlan:i.t==='ap'?n.dev.find(d=>ROUT[d.t]).ifs[0].vlan:undefined});
 /* ---------- prochaine action utile : sert à l'indice et au bouton Avancer ---------- */
