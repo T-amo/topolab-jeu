@@ -44,6 +44,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { hiver } from './hiver.js';
+import { train } from './train.js';
 window.makeG3 = function (i) {
   let t = (g) => new Color(g),
     e = (g, M, w) => new Vector3(g, M, w),
@@ -194,8 +195,11 @@ window.makeG3 = function (i) {
     Mt = '',
     Q = 1,
     Md = 1;
-  const haut = (g) => (Md === 2 ? HV.K : K)[g],
-    cle = (g) => Md + '|' + g + '|' + s() + '|' + minuit;
+  let Wg = []; /* wagons achetés au monde 3 */
+  const MV = () => (Md === 3 ? TR : Md === 2 ? HV : null),
+    place = (g) => ((et && et.W) || W)[g],
+    haut = (g) => (MV() ? MV().K : K)[g],
+    cle = (g) => Md + '|' + g + '|' + s() + '|' + minuit + '|' + (Md === 3 ? Wg.join() : '');
   function rt(g, M, w, C, D, $, z, G, k, pt, Dt, ae = '#fff', Ue = 0) {
     for (let qe = 0; qe < $; qe++)
       for (let ye = 0; ye < z; ye++) {
@@ -311,7 +315,7 @@ window.makeG3 = function (i) {
   function Wt(g) {
     let M = s();
     et && tt(et);
-    if (Md === 2) return ((et = HV.ville(g)), R());
+    if (MV()) return ((et = MV().ville(g, { wag: Wg })), R());
     let w = new Scene(),
       C = new Group();
     w.add(C);
@@ -614,7 +618,7 @@ window.makeG3 = function (i) {
       (w.d(G, E), E.p.length && $.add(E.mesh(f, 0)));
     })(), $.add(G.mesh()));
     let k = ft('#ff6a2b', '#ffcb55');
-    k.position.set(-1.7, 0, -3.2);
+    w.ici ? k.position.set(w.ici[0], 0, w.ici[1]) : k.position.set(-1.7, 0, -3.2);
     let pt = ft(w.c || { resto: '#d6383f', shop: '#4a97dd', bur: '#15936d', bank: '#26365e' }[g], 0);
     pt.visible = !w.sans;
     (pt.position.set(1.5, 0, -3.4), $.add(k, pt));
@@ -845,6 +849,34 @@ window.makeG3 = function (i) {
             { e: k, k: G }
           );
         })));
+    }
+    {
+      const z = JSON.stringify(g.bouts || []);
+      if (z !== _.bq || (_.bouts || []).some((G) => !G.e.isConnected)) {
+        _.bq = z;
+        (_.bouts || []).forEach((G) => G.e.remove());
+        _.bouts = (g.bouts || []).filter((G) => q.ln[G.k]).map((G) => {
+          const k = document.createElement('i');
+          k.className = 'bt ' + (G.c === 'up' ? '' : 'no');
+          k.textContent = G.t + (G.e ? ' ' + G.e : '');
+          _.append(k);
+          return { e: k, k: G.k, z: G.z };
+        });
+      }
+      q.rg = q.rg || {};
+      const ro = new Set((g.rouge || []).filter((G) => q.ln[G]));
+      for (const G of ro)
+        if (!q.rg[G]) {
+          const k = new Mesh(new SphereGeometry(0.15, 12, 8), new MeshBasicMaterial({ color: '#ff4d5a' })),
+            pt = q.ln[G].c.getPoint(0.5);
+          k.userData.own = 1;
+          k.position.set(pt.x, 0.3, pt.z);
+          q.g.add(k);
+          q.rg[G] = k;
+        }
+      for (const G in q.rg) ro.has(G) || (x(q.rg[G]), delete q.rg[G]);
+      if (ro.size || q.rgu) for (const G in q.ln) q.ln[G].dot && (q.ln[G].dot.visible = !ro.has(G) && !n());
+      q.rgu = ro.size;
     }
     if (Xt) {
       let z = Ot(Ht.dev.find((G) => G.id === Xt));
@@ -1266,8 +1298,9 @@ window.makeG3 = function (i) {
     (d(), (Mn = 0));
   }
   const HV = hiver({ minuit: () => minuit, S, ft, U, N, H, m, f, dt, calme: n, nuit: s, b, X, Nt });
-  Object.assign(nt, HV.pieces);
-  Object.assign(st, HV.appareils);
+  const TR = train({ S, ft, U, N, H, m, f, dt, calme: n, nuit: s, b, X, Nt });
+  Object.assign(nt, HV.pieces, TR.pieces);
+  Object.assign(st, HV.appareils, TR.appareils);
   let J = 0,
     Y = 0,
     Et = 0,
@@ -1304,11 +1337,14 @@ window.makeG3 = function (i) {
     if (Ie === 'city') {
       ze || ((j += ot * C), (ot *= Math.pow(0.02, C)));
       let z = Math.min(13, y.aspect * 4.6);
-      if (((j = Math.max(Math.min(z - 2.4, 13), Math.min(Math.max(28.4 - z, 13), j))), (it += (j - it) * $), ia(), !D)) {
+      let bd = et.deb ?? -2.4,
+        bf = et.fin ?? 28.4,
+        bm = (bd + bf) / 2;
+      if (((j = Math.max(Math.min(z + bd, bm), Math.min(Math.max(bf - z, bm), j))), (it += (j - it) * $), ia(), !D)) {
         (et.anim && et.anim(L, C), et.tram && ((et.tram.position.x = ((L * 3.2) % 78) - 34), (et.car.position.x = 44 - ((L * 4.4) % 64)), (et.car.rotation.y = Math.PI)));
         for (let G of et.ppl)
           ((G.position.x += G.v * C),
-            (G.position.x > 31 || G.position.x < -6) && ((G.v *= -1), (G.rotation.y *= -1)),
+            (G.position.x > (et.bord || 31) || G.position.x < -6) && ((G.v *= -1), (G.rotation.y *= -1)),
             (G.body.position.y = Math.abs(Math.sin(L * 6 + G.id)) * 0.07));
         (et.cl || []).forEach((G, k) => {
           ((G.position.x += C * (0.12 + k * 0.03)), G.position.x > 44 && (G.position.x = -18));
@@ -1316,7 +1352,7 @@ window.makeG3 = function (i) {
       }
       ((et.mark.visible = Q > 0),
         Q > 0 &&
-          (et.mark.position.set(W[Q], Math.min(Md === 2 ? 9.4 : 8.3, haut(Q) + 1.25) + (D ? 0 : Math.abs(Math.sin(L * 2.6)) * 0.4), 0.6),
+          (et.mark.position.set(place(Q), Math.min(Md > 1 ? 9.4 : 8.3, haut(Q) + 1.25) + (D ? 0 : Math.abs(Math.sin(L * 2.6)) * 0.4), 0.6),
           (et.mark.rotation.y = D ? 0 : Math.sin(L * 1.6) * 0.5)));
       for (let G of Rt) {
         let k = E(G.x, -0.1, 3.4);
@@ -1328,6 +1364,7 @@ window.makeG3 = function (i) {
         (v.z += (v.tz - v.z) * $ * 0.7),
         (v.d += (v.td - v.d) * $ * 0.45),
         ks(),
+        D || !yt.anim || yt.anim(L),
         D ||
           yt.gens.forEach((z, G) => {
             ((z.body.position.y = yt.joy > L ? Math.abs(Math.sin(L * 9 + G)) * 0.4 : Math.abs(Math.sin(L * 2 + G * 1.7)) * 0.03),
@@ -1385,6 +1422,15 @@ window.makeG3 = function (i) {
           (k.tf = `translate3d(${(k.p.x - k.w / 2).toFixed(1)}px,${k.oy.toFixed(1)}px,0)`),
           k.tf !== k.of && (k.e.style.transform = k.of = k.tf));
       }
+      for (const k of _.bouts || []) {
+        const pt = q.ln[k.k];
+        if (pt) {
+          const a0 = pt.c.getPoint(k.z ? 0.8 : 0.2),
+            ae = E(a0.x, 0.2, a0.z);
+          k.e.style.transform = `translate(${ae.x.toFixed(1)}px,${ae.y.toFixed(1)}px) translate(-50%,-50%)`;
+        }
+      }
+      for (const k in q.rg || {}) q.rg[k].scale.setScalar(D ? 1 : 1 + Math.sin(L * 6) * 0.25);
       for (let k of _.croix || []) {
         let pt = q.ln[k.k];
         if (pt) {
@@ -1616,6 +1662,7 @@ window.makeG3 = function (i) {
     city(g, M) {
       let C = !Xe;
       Md = M.monde || 1;
+      Wg = M.wag || [];
       minuit = !!M.minuit;
       let w = cle(M.lvl);
       ((Xe = 1),
@@ -1634,20 +1681,20 @@ window.makeG3 = function (i) {
             (k.textContent = D.t),
             z.append(G, k),
             (z.onfocus = () => {
-              (Lt(1200), (j = W[$]), (ot = 0));
+              (Lt(1200), (j = place($)), (ot = 0));
             }),
             _.append(z),
-            { e: z, x: W[$] }
+            { e: z, x: place($) }
           );
         })),
         qt(g, 'city'),
-        M.go != null && ((j = M.go === 1 ? 3.2 : W[M.go]), C && !n() && ((it = 26), (at = 1.25), b(1900, (D) => (at = 1.25 - 0.25 * D), { e: X }))));
+        M.go != null && ((j = M.go === 1 ? 3.2 : place(M.go)), C && !n() && ((it = Md === 3 ? -12 : 26), (at = 1.25), b(1900, (D) => (at = 1.25 - 0.25 * D), { e: X }))));
     },
     zoom(g) {
       return b(
         520,
         (M) => {
-          ((at = 1 - 0.5 * M), (j = W[g]));
+          ((at = 1 - 0.5 * M), (j = place(g)));
         },
         { e: X },
       ).then(() => setTimeout(() => (at = 1), 400));
@@ -1668,7 +1715,7 @@ window.makeG3 = function (i) {
     local(g, M) {
       let w = M.team.join(),
         F = (M.monde || 1) + '|' + (M.serveurs || []).join();
-      (!yt || yt.lvl !== M.lvl || yt.night !== s() || yt.team !== w || yt.cle !== F || M.neuf === 'lvl') && (M.monde === 2 ? (yt && tt(yt), (yt = HV.salle(M)), R()) : Fe(M), (yt.cle = F), (yt.obj = M.monde === 2 ? HV.objets : St));
+      (!yt || yt.lvl !== M.lvl || yt.night !== s() || yt.team !== w || yt.cle !== F || M.neuf === 'lvl') && (M.monde > 1 ? (yt && tt(yt), (yt = (M.monde === 3 ? TR : HV).salle(M)), R()) : Fe(M), (yt.cle = F), (yt.obj = M.monde === 3 ? TR.objets : M.monde === 2 ? HV.objets : St));
       for (let C in yt.o) (!M.a.includes(C) || C === M.neuf) && (x(yt.o[C]), delete yt.o[C]);
       if (
         ((_.innerHTML = ''),

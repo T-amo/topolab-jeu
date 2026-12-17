@@ -9,7 +9,8 @@ export { dhcpRenew, dhcpRelease } from './sim/dhcp';
 export { createDevice, uid } from './devices/factory';
 export * as ip from './sim/ip';
 export { l2Reach } from './sim/l2';
-import { tokenize } from './cli/framework';
+import { tokenize, parse } from './cli/framework';
+export { tokenize, parse };
 import type { Node } from './cli/framework';
 /** Ce qu'on peut écrire après une ligne déjà commencée : sert aux boutons de commandes du jeu. */
 export function suite(sh: any, ligne: string): { mots: { kw?: string; nom?: string; aide: string; test?: (t: string) => boolean; reste?: boolean }[]; fini: boolean } | null {
