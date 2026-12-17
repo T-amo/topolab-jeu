@@ -1,0 +1,24 @@
+/* Sons et musique fabriqués à la volée, aucun fichier audio */
+window.Son=(()=>{let fo=1,voixOn=false,c=null,m=null,mg=null,on=true,mu=true,air='',beat=0,nt=0;try{on=localStorage.getItem('topolab-son')!=='0';mu=localStorage.getItem('topolab-musique')!=='0'}catch(e){}
+const sess=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};/* iPhone : joue même en mode silencieux */
+const go=()=>{if(!on)return null;try{if(!c){sess('playback');c=new(window.AudioContext||window.webkitAudioContext)();const k=c.createDynamicsCompressor();m=c.createGain();m.gain.value=1.15;mg=c.createGain();mg.gain.value=voixOn?.13:.5;mg.connect(m);m.connect(k).connect(c.destination)}if(c.state!=='running')c.resume().catch(()=>{})}catch(e){return null}return c};
+const jouer=(f,d,o,t,out)=>{const s=c.createOscillator(),g=c.createGain();s.type=o.t||'triangle';s.frequency.setValueAtTime(f,t);if(o.to)s.frequency.exponentialRampToValueAtTime(o.to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime((o.v||.25)*(out===m?fo:1),t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(g).connect(out);s.start(t);s.stop(t+d+.02)};
+const note=(f,d=.12,o={})=>{if(go())jouer(f,d,o,c.currentTime+.01+(o.w||0),m)};
+const bruit=(d,f,v,w=0)=>{if(!go())return;const n=c.sampleRate*d|0,b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n)**2;const s=c.createBufferSource(),q=c.createBiquadFilter(),g=c.createGain();s.buffer=b;q.type='bandpass';q.frequency.value=f;g.gain.value=v*fo;s.connect(q).connect(g).connect(m);s.start(c.currentTime+w)};
+const S={tap:()=>note(560,.06,{v:.2}),outil:()=>{note(440,.07,{v:.25});note(660,.09,{v:.25,w:.05})},
+prise:()=>{bruit(.05,2600,1.1);note(190,.1,{v:.5,w:.03})},debranche:()=>{bruit(.06,1500,1);note(260,.1,{v:.35,to:130})},
+pose:()=>{bruit(.14,240,1.8);note(105,.24,{v:.7,to:55})},saut:()=>note(740,.08,{v:.24,to:980}),pop:()=>note(420,.1,{v:.3,to:860}),ok:()=>[523,659,784].forEach((f,i)=>note(f,.22,{v:.32,w:i*.08})),
+non:()=>{note(230,.17,{v:.4,to:170});note(170,.24,{v:.4,to:120,w:.13})},gagne:()=>[523,659,784,1047,1319].forEach((f,i)=>note(f,.36,{v:.32,w:i*.09})),
+argent:()=>[0,.07,.14].forEach((w,i)=>note(1320+i*260,.13,{v:.22,w})),route:()=>bruit(.5,600,1),page:()=>bruit(.12,3200,.5),mur:()=>{bruit(.25,180,2.2);note(80,.3,{v:.8,to:45})},
+alarme:()=>[0,.3,.6].forEach(w=>{note(620,.14,{v:.22,t:'square',w});note(440,.14,{v:.22,t:'square',w:w+.15})}),parasite:()=>{for(let i=0;i<5;i++)bruit(.06,700+Math.random()*3200,1.2,i*.08)},
+rire:()=>[520,470,520,430,390].forEach((f,i)=>note(f,.1,{v:.22,t:'square',w:i*.12,to:f*.8})),voix:()=>note(150+Math.random()*130,.05,{v:.1,t:'square'}),boum:()=>{bruit(.3,300,2);note(160,.3,{v:.6,to:40})}};
+/* musiques : basse et mélodie sur 16 temps, en demi-tons */
+const A={ville:{b:104,r:261.6,m:[0,,4,,7,,4,,9,,7,,4,,2,],k:[-12,,,,-5,,,,-3,,,,-7,,,],v:.11},chantier:{b:92,r:293.7,m:[0,,,7,,,4,,,,9,,7,,,],k:[-12,,,,,,-5,,-10,,,,,,-5,],v:.085},film:{b:112,r:329.6,m:[0,4,7,,4,,9,7,,4,,2,0,,4,],k:[-12,,-5,,-12,,-5,,-8,,-3,,-5,,-5,],v:.1},pirate:{b:126,r:220,m:[0,0,3,0,,6,5,3,0,0,3,0,,8,7,5],k:[-12,,-12,,-12,,-12,,-16,,-16,,-17,,-17,],v:.12,t:'square'}};
+setInterval(()=>{if(!on||!mu||!air||!c||c.state!=='running'||document.hidden){nt=0;return}const a=A[air],d=60/a.b/2;if(!nt||nt<c.currentTime)nt=c.currentTime+.05;while(nt<c.currentTime+.35){const i=beat%16,x=a.m[i],k=a.k[i],tour=(beat/16|0)%4;if(x!=null&&!(tour===3&&i%4===3))jouer(a.r*2**((x+(tour===2?5:0))/12),d*1.7,{v:a.v*(a.t?.4:1),t:a.t||'triangle'},nt,mg);if(k!=null)jouer(a.r*2**((k+(tour===2?5:0))/12),d*2.2,{v:a.v*1.6,t:'sine'},nt,mg);beat++;nt+=d}},110);
+for(const e of['pointerup','touchend','click','keydown'])addEventListener(e,()=>{if(on&&vu)go()},{capture:true,passive:true});
+/* en arrière-plan, le moteur audio s'arrête : rien ne consomme */
+let vu=true;const veille=()=>{if(!c)return;if(document.hidden||!vu)c.suspend().catch(()=>{});else if(on)c.resume().catch(()=>{})};document.addEventListener('visibilitychange',veille);addEventListener('pagehide',()=>{vu=false;veille()});addEventListener('pageshow',()=>{vu=true;veille()});
+/* page cachée derrière un autre écran de l'application : on se tait aussi */
+try{new IntersectionObserver(e=>{vu=e[e.length-1].isIntersecting;veille();window.dispatchEvent(new CustomEvent('topolab-vue',{detail:vu}))}).observe(document.documentElement)}catch(e){}
+const garde=(k,v)=>{try{localStorage.setItem(k,v?'1':'0')}catch(e){}};
+return{play:(n,f=1)=>{if(on&&S[n]){fo=f;S[n]();fo=1}},doux:v=>{voixOn=v;if(mg)mg.gain.setTargetAtTime(v?.13:.5,c.currentTime,.15)},air:a=>{if(a!==air){air=a;beat=0;nt=0}},etat:()=>c&&c.state,get on(){return on},set on(v){on=v;garde('topolab-son',v);if(v){sess('playback');go()}else{sess('auto');c&&c.suspend()}},get mu(){return mu},set mu(v){mu=v;garde('topolab-musique',v)}}})();
