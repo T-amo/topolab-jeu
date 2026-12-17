@@ -258,6 +258,8 @@ export function App() {
     if (!d || ['bridge', 'filter'].includes(getModel(d.modelId).os ?? '')) { toast('Cet équipement se configure sans terminal.'); return; }
     setTabs((t) => (t.includes(id) ? t : [...t, id]));
     setActiveTab(id); setDockCollapsed(false);
+    // petit écran : la fiche de l’appareil cacherait le terminal
+    if (window.innerWidth <= 900) setPanels({ lib: false, insp: false });
   }, [toast]);
   const closeTerminal = useCallback((id: string) => {
     setTabs((t) => { const n = t.filter((x) => x !== id); setActiveTab((a) => (a === id ? n[n.length - 1] ?? null : a)); return n; });

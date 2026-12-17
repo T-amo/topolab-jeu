@@ -37,8 +37,8 @@ async function page(nav, srv, o = {}) {
     if (!u.startsWith(srv.url) && !u.startsWith('blob:') && !u.startsWith('data:')) return r.abort();
     return r.continue();
   });
-  if (o.partie) await p.addInitScript(s => { if (!sessionStorage.getItem('pose')) { localStorage.setItem('topolab-entreprise-1', s); sessionStorage.setItem('pose', '1'); } }, JSON.stringify(o.partie));
-  if (o.avancer === false) await p.addInitScript(() => localStorage.setItem('topolab-avancer', '0'));
+  if (o.partie) await p.addInitScript(s => { if (window.parent === window && !sessionStorage.getItem('pose')) { localStorage.setItem('topolab-entreprise-1', s); sessionStorage.setItem('pose', '1'); } }, JSON.stringify(o.partie));
+  if (o.avancer === false) await p.addInitScript(() => { if (window.parent === window) localStorage.setItem('topolab-avancer', '0'); });
   await p.goto(srv.url + (o.hash || ''));
   await p.waitForSelector('#top, #mission', { timeout: 30000 });
   p.ctx = ctx;

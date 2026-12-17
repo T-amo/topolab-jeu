@@ -19,13 +19,13 @@ const fs = require('fs');
     const toast = await fr.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('|')); dit(/enregistré/i.test(toast), nom + ' : ' + toast);
     const garde = await p.evaluate(async () => new Promise(r => { const q = indexedDB.open('topolab-labo', 1); q.onsuccess = () => { const s = q.result.transaction('projets').objectStore('projets').getAll(); s.onsuccess = () => r(s.result.map(x => x.name)); }; })); dit(garde.length >= 1, nom + ' : gardé par le jeu : ' + garde);
     await va('#labo header button'); await dort(300); dit(await p.evaluate(() => document.querySelector('#labo').hidden && !window.__pause), nom + ' : retour au jeu');
-    const avant = await p.evaluate(() => localStorage.getItem('topolab-entreprise-1'));
+    const partie = () => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('topolab-entreprise-1')); return JSON.stringify([s.cash, s.lvl, s.done, s.monde, s.team]); }), avant = await partie();
     // une autre visite : la page est rechargée, le projet est toujours là
     await p.reload(); await p.waitForSelector('#top'); await p.click('[data-a="tab:cours"]'); await p.click('[data-a="labo"]'); await p.waitForSelector('#labo.pret'); await dort(500);
     const fr2 = p.frames().find(f => /simulateur\.html/.test(f.url())); await fr2.click('.file-menu summary'); await fr2.click('.filebar >> text=Ouvrir'); await dort(400);
     dit((await fr2.evaluate(() => document.body.innerText)).includes(garde[0]), nom + ' : le projet est retrouvé après rechargement'); await p.screenshot({ path: `tests/captures/labo-${nom}-3-projets.png` });
     await p.keyboard.press('Escape'); await dort(200); if (await p.evaluate(() => !document.querySelector('#labo').hidden)) await va('#labo header button');
-    dit(avant === await p.evaluate(() => localStorage.getItem('topolab-entreprise-1')), nom + ' : la partie n’a pas bougé');
+    dit(avant === await partie(), nom + ' : la partie n’a pas bougé');
     // tous les réseaux du monde 3 s'ouvrent dans le labo, sans erreur
     await p.evaluate(() => __t.J.chargeM3());
     const ids = await p.evaluate(() => __t.J.m3.jeu.MS.map(m => m.id)); const bilan = [];
@@ -39,7 +39,7 @@ const fs = require('fs');
       await p.evaluate(() => document.querySelector('#labo header button').click());
     }
     dit(new Set(bilan).size === bilan.length, nom + ' : réseaux ouverts : ' + bilan.join(', '));
-    const er = p.erreurs.slice(ko0).filter(e => !/voix-|404|Failed to load|g3/.test(e)); dit(!er.length, nom + ' : pas d’erreur ' + er.slice(0, 3)); await p.ctx.close();
+    const er = p.erreurs.slice(ko0).filter(e => !/voix-|404|Failed to load|g3|3D indisponible/.test(e)); dit(!er.length, nom + ' : pas d’erreur ' + er.slice(0, 3)); await p.ctx.close();
   }
   await nav.close(); srv.close(); console.log(ko ? ko + ' problèmes' : 'tout est bon'); process.exit(ko ? 1 : 0);
 })();

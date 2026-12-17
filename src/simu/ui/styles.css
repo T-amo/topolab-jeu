@@ -17,6 +17,9 @@
 }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
+html, body { overflow: hidden; }
+.au-doigt { display: none; }
+@media (pointer: coarse) { .shortcuts > span:not(.au-doigt) { display: none; } .au-doigt { display: inline; } }
 body { font-family: var(--font); font-size: 14px; line-height: 1.45; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -193,8 +196,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .mobile-only { display: inline-flex !important; }
   .main { grid-template-columns: 1fr; }
   .sidebar, .inspector { position: absolute; top: 0; bottom: 0; z-index: 30; width: min(320px, 88vw); box-shadow: var(--shadow-lg); transition: transform .2s ease; }
-  .sidebar { left: 0; transform: translateX(-105%); } .sidebar.open { transform: none; }
-  .inspector { right: 0; transform: translateX(105%); } .inspector.open { transform: none; }
+  .sidebar { left: 0; transform: translateX(-105%); visibility: hidden; } .sidebar.open { visibility: visible; } .sidebar.open { transform: none; }
+  .inspector { right: 0; transform: translateX(105%); visibility: hidden; } .inspector.open { visibility: visible; } .inspector.open { transform: none; }
   .brand small, .project-name { display: none; }
   .exercise-card { width: auto; left: 12px; top: auto; bottom: 12px; max-height: 50%; }
   .dock { height: 240px; }

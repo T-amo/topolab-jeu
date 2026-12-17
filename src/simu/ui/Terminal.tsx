@@ -181,7 +181,7 @@ export function TerminalDock(props: Props) {
         <button className="btn ghost icon" onClick={() => props.setCollapsed(!collapsed)} title={collapsed ? 'Afficher les terminaux' : 'Réduire'} aria-label={collapsed ? 'Afficher les terminaux' : 'Réduire les terminaux'}>
           <Icon.terminal size={16} />
         </button>
-        {tabs.length === 0 && <span className="shortcuts"><span><kbd>Double-clic</kbd> Terminal</span><span><kbd>R</kbd> Relier</span><span><kbd>Suppr</kbd> Effacer</span></span>}
+        {tabs.length === 0 && <span className="shortcuts"><span className="au-doigt">Touchez un appareil pour ouvrir sa fiche.</span><span><kbd>Double-clic</kbd> Terminal</span><span><kbd>R</kbd> Relier</span><span><kbd>Suppr</kbd> Effacer</span></span>}
         {tabs.map((id) => {
           const d = getDevice(project, id);
           return (

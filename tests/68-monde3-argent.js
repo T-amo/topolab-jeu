@@ -1,0 +1,10 @@
+/* L'argent du monde 3 avec plusieurs façons de jouer : jamais bloqué, jamais gratuit. */
+const { serveur, expose, navigateur, page } = require('./outils');
+(async () => { const srv = await serveur(undefined, expose), nav = await navigateur(), p = await page(nav, srv, { sans3d: true, calme: true });
+  const r = await p.evaluate(async () => { const J = window.__t.J; await J.chargeM3(); const g = J.m3.jeu, E = J.garde.essai, out = [];
+    const jeu = (nom, o) => { let c = o.debut - 6000, lvl = 0, gardes = 0, n = 1, ap = []; const villes = new Set(), bas = [c], bil = () => 150 * [...g.SITES].filter(s => g.MS.filter(m => m.site === s).every(m => fait.has(m.id))).length, fait = new Set(); let bloque = '';
+      const garde = () => { if (!fait.has('t4')) { bloque = 'gardes fermées alors qu’il manque de l’argent au niveau ' + (lvl + 2); return false; } const P = E.paie(n); c += Math.round(P * o.jauge) - (o.aideG || 0) + bil(); gardes++; n++; return true; };
+      for (const m of g.MS) { while (m.site.lvl > lvl) { let k = 0; while (c < g.LV[lvl + 1].c && k++ < 200) if (!garde()) return out.push(nom + ' : BLOQUÉ ' + bloque); c -= g.LV[lvl + 1].c; lvl++; ap.push(gardes); bas.push(c); } c += m.pay + (o.st === 3 ? Math.round(m.pay * .2) : 0) - (o.aide || 0) + bil(); fait.add(m.id); if (m.id === 't8' && o.course) c += 2600; }
+      out.push(`${nom.padEnd(44)} fin ${String(c).padStart(6)} €, gardes nécessaires en tout à chaque wagon ${ap.join(' / ')}, plus bas ${Math.min(...bas)} €`); };
+    jeu('parfait', { debut: 12000, st: 3, jauge: 1, course: 1 }); jeu('moyen', { debut: 9000, st: 1, jauge: .75, course: 1 }); jeu('débutant : 4 réponses payées par mission', { debut: 6000, st: 1, jauge: .55, aide: 320, aideG: 80 }); jeu('débutant perdu : 10 réponses par mission', { debut: 6000, st: 1, jauge: .4, aide: 800, aideG: 240 }); jeu('sans chrono', { debut: 6000, st: 1, jauge: .7, aide: 160 }); return out; });
+  console.log(r.join('\n')); await nav.close(); srv.close(); process.exit(r.some(l => /BLOQ|NaN/.test(l)) ? 1 : 0); })().catch(e => { console.error(e.message.slice(0, 900)); process.exit(1); });

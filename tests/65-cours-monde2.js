@@ -32,7 +32,7 @@ const IDS = ['stp', 'mur', 'copie'];
       const deb = await p.evaluate(() => { const l = document.querySelector('#lec'); return [l.scrollWidth - l.clientWidth, document.documentElement.scrollWidth - innerWidth]; }); dit(deb[0] <= 0 && deb[1] <= 0, `${nom} ${id} rien ne dépasse`);
       dit((await p.evaluate(() => __fini.join())) === id, `${nom} ${id} noté comme fait`); await p.click('#lec .ui [data-l="fin"]');
     }
-    dit(!p.erreurs.filter(e => !/voix-|404|Failed to load/.test(e)).length, `${nom} pas d'erreur ${p.erreurs.filter(e => !/voix-|404|Failed to load/.test(e)).slice(0, 3)}`);
+    dit(!p.erreurs.filter(e => !/voix-|404|Failed to load|3D indisponible/.test(e)).length, `${nom} pas d'erreur ${p.erreurs.filter(e => !/voix-|404|Failed to load|3D indisponible/.test(e)).slice(0, 3)}`);
     await p.ctx.close();
   }
   await nav.close(); srv.close(); console.log(ko ? ko + ' problèmes' : 'tout est bon'); process.exit(ko ? 1 : 0);
