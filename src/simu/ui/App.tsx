@@ -474,15 +474,7 @@ export function App() {
         <div className="home-intro"><span className="home-mark"><Logo size={40}/></span><div><h2>Apprendre les réseaux, à son rythme.</h2><p>Créez une topologie ou explorez un réseau déjà prêt.</p></div></div>
         <div className="home-actions"><button className="btn primary" onClick={() => {setModal(null); newProject();}}><Icon.filePlus size={16}/>Nouveau réseau</button><button className="btn" onClick={() => {setModal(null); void openProjects();}}><Icon.folder size={16}/>Mes projets</button><button className="btn" onClick={() => setModal({type:'learn',tab:'exemples'})}><Icon.switch size={16}/>Réseaux prêts</button><button className="btn" onClick={() => setModal({type:'learn',tab:'exercices'})}><Icon.book size={16}/>Exercices</button></div>
         <section className="about-home"><h3>À propos</h3><p>Je suis étudiant en BTS SIO. Ne trouvant pas de simulateur Allied Telesis adapté à mon apprentissage, j’ai créé ce projet personnel pour m’entraîner aux commandes et aux réseaux.</p><p>TopoLab est un simulateur pédagogique indépendant : ses équipements et commandes sont simplifiés. Ce n’est pas un produit officiel de Cisco ou d’Allied Telesis.</p><p className="sub">Les projets et les brouillons sont conservés dans ce navigateur. Exportez vos fichiers pour les retrouver sur un autre appareil.</p></section>
-{!dansLeJeu && <details className="about-home" style={{marginTop: 12}}>
-          <summary><b>Mentions légales et confidentialité</b></summary>
-          <p><b>Édition :</b> Mehmet, étudiant en BTS SIO. TopoLab est un projet personnel gratuit et indépendant.</p>
-          <p><b>Contact :</b> <a href="mailto:"></a></p>
-          <p><b>Hébergement :</b> GitHub Pages, GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, États-Unis. <a href="https://support.github.com/contact" target="_blank" rel="noopener noreferrer">Contacter GitHub</a>.</p>
-          <p><b>Stockage local :</b> les projets, brouillons et préférences sont conservés sur cet appareil dans le navigateur (IndexedDB et stockage local). Ils peuvent être effacés si les données du site sont supprimées. Exportez vos projets importants.</p>
-          <p><b>Données de visite :</b> l’hébergeur peut traiter des données techniques, notamment l’adresse IP, pour fournir et sécuriser son service. Consultez la <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">politique de confidentialité de GitHub</a>. Les sites externes ouverts depuis TopoLab appliquent leurs propres politiques.</p>
-          <p><b>Courriel :</b> si vous écrivez à l’adresse de contact, votre message et votre adresse servent à vous répondre. Pour toute question concernant vos données, contactez cette adresse.</p>
-        </details>}
+
       </Modal>}
       {modal?.type === 'form'  && <ModalForm onChoice={(choice) => { const then=modal.then; if (choice === 'cancel') { setModal(null); return true; } if (choice === 'save' && !form.current?.apply()) return false; if (choice === 'discard') form.current?.discard(); form.current=null; setFormDirty(false); setModal(null); then(); return true; }} />}
       {modal?.type === 'unsaved' && <UnsavedDialog name={project.name} action={modal.action} onChoice={async (c: ConfirmChoice) => {
