@@ -1,4 +1,5 @@
-/* Contre-vérification : chaque bug annoncé est rejoué en 3D, avec des touchers et des saisies réels, sur un écran de téléphone. */
+/* Écrit pour la version 1.0 (les cas 2, 4 et 7 s'arrêtent exprès sur la 1.1, où le bug n'existe plus ; voir 20-non-regression.js).
+   Contre-vérification : chaque bug annoncé est rejoué en 3D, avec des touchers et des saisies réels, sur un écran de téléphone. */
 const { serveur, expose, navigateur, page, dort } = require('./outils');
 const D = __dirname + '/captures/preuve-', que = process.argv.slice(2);
 const F = { cash: 400, team: {}, rest: {}, tickets: [], cur: null, tab: 'ville', jobs: 0, vu: { h1: 1, h2: 1, h3: 1 } };

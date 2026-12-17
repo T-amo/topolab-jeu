@@ -1,0 +1,10 @@
+/* Captures des écrans changés par le lot 1a (téléphone, gestes réels). */
+const { serveur, expose, navigateur, page, dort } = require('./outils'); const D = __dirname + '/captures/1a-';
+const F = { cash: 400, team: {}, rest: {}, tickets: [], cur: null, tab: 'ville', jobs: 0, vu: { h1: 1 } };
+(async () => { const srv = await serveur(undefined, expose), nav = await navigateur(), T = { taille: { width: 390, height: 844 }, tactile: true, mobile: true };
+  let p = await page(nav, srv, { ...T, partie: { ...F, lvl: 0, done: { r1: 3 } } }), J = require('./joueur')(p, true);
+  await J.commencer('r2'); await J.regler('pr', { dhcp: true }); await J.tester('c1', 'pr'); await p.screenshot({ path: D + '1.png' });
+  await J.bouton('[data-a="hint"]'); await dort(900); await J.appareil('pr'); await dort(500); await p.screenshot({ path: D + '2.png' }); await p.tap('#f_dhcp'); await p.fill('#f_ip', '192.168.1.255'); await J.bouton('[data-a="apply:pr"]'); await dort(600); await p.locator('#ferr').scrollIntoViewIfNeeded(); await dort(200); await p.screenshot({ path: D + '3.png' }); await p.fill('#f_ip', '192.168.1.50'); await J.bouton('[data-a="apply:pr"]'); await dort(600); console.log('r2 →', await J.livrer()); await p.ctx.close();
+  p = await page(nav, srv, { ...T, partie: { ...F, lvl: 2, done: { r1: 3, r2: 3, r3: 3, s1: 3, s2: 3, b1: 3, b2: 3, b3: 3 } } }); J = require('./joueur')(p, true);
+  await J.ville(); await J.bouton('#nav [data-a="tab:boite"]'); await dort(800); await p.locator('.ver').scrollIntoViewIfNeeded(); await dort(300); await p.screenshot({ path: D + '4.png' }); await J.bouton('#nav [data-a="tab:ville"]'); await dort(500);
+  await J.bouton('[data-a="riposte:h1"]'); await dort(500); await J.bouton('[data-a="play:h1"]'); await p.waitForSelector('#mission'); await dort(2500); await J.ouvrir('pir'); await dort(300); await p.screenshot({ path: D + '5.png' }); console.log('erreurs', p.erreurs.filter(e => !/ERR_FAILED|GPU/.test(e))); await nav.close(); srv.close(); })().catch(e => { console.error(e); process.exit(1); });
