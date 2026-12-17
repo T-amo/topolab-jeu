@@ -1422,11 +1422,15 @@ window.makeG3 = function (i) {
           (k.tf = `translate3d(${(k.p.x - k.w / 2).toFixed(1)}px,${k.oy.toFixed(1)}px,0)`),
           k.tf !== k.of && (k.e.style.transform = k.of = k.tf));
       }
+      const vus = [];
       for (const k of _.bouts || []) {
         const pt = q.ln[k.k];
         if (pt) {
-          const a0 = pt.c.getPoint(k.z ? 0.8 : 0.2),
+          const a0 = pt.c.getPoint(k.z ? 0.72 : 0.28),
             ae = E(a0.x, 0.2, a0.z);
+          k.w = k.w || k.e.offsetWidth;
+          for (const o of vus) Math.abs(o.x - ae.x) < (o.w + k.w) / 2 && Math.abs(o.y - ae.y) < 19 && (ae.y = o.y + 20);
+          vus.push({ x: ae.x, y: ae.y, w: k.w });
           k.e.style.transform = `translate(${ae.x.toFixed(1)}px,${ae.y.toFixed(1)}px) translate(-50%,-50%)`;
         }
       }
@@ -1766,6 +1770,11 @@ window.makeG3 = function (i) {
     depart: () => 0,
     view(g) {
       (Lt(900), g === '0' ? ((v.tx = v.tz = 0), (v.td = 1)) : (v.td = Math.max(0.35, Math.min(1.25, v.td * (g === '+' ? 0.75 : 1.33)))));
+    },
+    cadre(g) {
+      const M = g && Ht && Ht.dev.find((w) => w.id === g),
+        w = M && Ot(M);
+      ((v.tx = w ? w.x * 0.75 : 0), (v.tz = w ? w.z * 0.75 : 0), (v.td = w ? 0.66 : 1), Lt(1200));
     },
     joy() {
       (Lt(3200), q && (q.joy = L + 3));

@@ -90,7 +90,9 @@ export class CiscoShell extends BaseShell {
       const r2 = parse(this.tree('config'), words);
       if (r2.st === 'ok') { this.mode = 'config'; r2.node.run!(r2.words); return; }
     }
-    if (unsupported(UNSUPPORTED, words, res)) {
+    /* commande juste, mais tapée avant « configure terminal » : c'est une erreur, pas un manque du simulateur */
+    const horsReglages = !this.mode.startsWith('config') && this.mode !== 'dhcp-config' && ['ok', 'incomplete'].includes(parse(this.tree('config'), words).st);
+    if (!horsReglages && unsupported(UNSUPPORTED, words, res)) {
       this.hint(`« ${line.trim()} » : commande IOS reconnue mais non prise en charge par cette simulation.`);
       return;
     }
