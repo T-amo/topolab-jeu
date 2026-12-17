@@ -15,7 +15,7 @@ type Mode = 'user' | 'priv' | 'config' | 'config-if' | 'config-if-range' | 'conf
 const SUFFIX: Record<Mode, string> = { user: '>', priv: '#', config: '(config)#', 'config-if': '(config-if)#', 'config-if-range': '(config-if-range)#', 'config-subif': '(config-subif)#', 'config-vlan': '(config-vlan)#', 'dhcp-config': '(dhcp-config)#', 'config-router': '(config-router)#' };
 const RESERVED = [{ id: 1002, name: 'fddi-default' }, { id: 1003, name: 'token-ring-default' }, { id: 1004, name: 'fddinet-default' }, { id: 1005, name: 'trnet-default' }];
 
-const UNSUPPORTED = ['line', 'username', 'ip domain-name', 'ip domain-lookup', 'crypto', 'spanning-tree', 'speed', 'duplex', 'channel-group', 'router rip', 'router eigrp', 'router bgp', 'router isis', 'ip nat',
+const UNSUPPORTED = ['line', 'username', 'ip domain-name', 'ip domain-lookup', 'crypto', 'spanning-tree', 'speed', 'duplex', 'channel-group', 'router rip', 'router eigrp', 'router bgp', 'router isis', 'ip nat pool',
   'service', 'logging', 'snmp-server', 'ntp', 'clock', 'vtp', 'ipv6', 'ip helper-address', 'switchport port-security', 'switchport nonegotiate', 'switchport voice',
   'mdix', 'cdp', 'lldp', 'login', 'password', 'transport', 'ip ssh', 'standby', 'ip ospf', 'switchport mode dynamic', 'show cdp', 'show spanning-tree', 'show running-config interface',
   'show etherchannel', 'show port-security', 'debug', 'show ip protocols', 'show flash', 'show users', 'show clock', 'ip access-list', 'show history', 'terminal'];
@@ -86,7 +86,7 @@ export class CiscoShell extends BaseShell {
     const res = parse(this.tree(this.mode), words);
     if (res.st === 'ok') { res.node.run!(res.words); return; }
     // Dans un sous-mode, IOS essaie la commande au niveau « configuration globale »
-    if (res.st === 'invalid' && res.idx === 0 && this.mode.startsWith('config-') || (res.st === 'invalid' && res.idx === 0 && this.mode === 'dhcp-config')) {
+    if (res.st === 'invalid' && (this.mode.startsWith('config-') || this.mode === 'dhcp-config')) {
       const r2 = parse(this.tree('config'), words);
       if (r2.st === 'ok') { this.mode = 'config'; r2.node.run!(r2.words); return; }
     }
@@ -154,6 +154,7 @@ export class CiscoShell extends BaseShell {
               k('excluded-address', 'Prevent DHCP from assigning certain addresses', [a(P.ip('Low IP address'), [a(P.ip('High IP address'), (w) => this.exclude(w[3], w[4]))], (w) => this.exclude(w[3], w[3]))]),
             ]),
             k('routing', 'Enable IP routing', () => {}),
+            k('nat', 'NAT configuration commands', [k('inside', 'Inside address translation', [k('source', 'Source address translation', [k('list', 'Specify access list describing local addresses', [a(P.num(1, 199, 'Access list number for local addresses'), [k('interface', 'Specify interface for global address', [a({ name: 'WORD', help: 'Interface name (ex. g0/1)', test: (t) => /^[a-zA-Z]+\d/.test(t) }, [k('overload', 'Overload an address translation', (w) => this.natGlobal(w[5], w[7], true))])])])])])])]),
           ]),
           k('router', 'Enable a routing process', [k('ospf', 'Open Shortest Path First (OSPF)', [a(P.num(1, 65535, 'Process ID'), (w) => { this.cfg.ospf ??= { pid: +w[2], networks: [] }; if (this.cfg.ospf.pid !== +w[2]) { this.hint(`Le processus OSPF ${this.cfg.ospf.pid} existe déjà : la simulation n’en gère qu’un par routeur.`); } this.mode = 'config-router'; })])]),
           k('access-list', 'Add an access list entry', [a(P.num(1, 199, 'IP access list number'), [a(P.line('LINE', 'permit | deny ...'), (w) => this.acl(w[1], w[2]))])]),
@@ -230,6 +231,7 @@ export class CiscoShell extends BaseShell {
             k('pool', 'Configure DHCP address pools', [a(P.word('WORD', 'Pool name'), (w) => { this.cfg.dhcpPools = (this.cfg.dhcpPools ?? []).filter((x) => x.name !== w[4]); })]),
             k('excluded-address', 'Prevent DHCP from assigning certain addresses', [a(P.ip('Low IP address'), [a(P.ip('High IP address'), (w) => this.unexclude(w[4], w[5]))], (w) => this.unexclude(w[4], w[4]))]),
           ]),
+          k('nat', 'NAT configuration commands', [k('inside', 'Inside address translation', [k('source', 'Source address translation', [k('list', 'Specify access list describing local addresses', [a(P.num(1, 199, 'Access list number for local addresses'), (w) => { this.cfg.nat = (this.cfg.nat ?? []).filter((n) => n.acl !== w[6]); })])])])]),
         ]),
         k('router', 'Enable a routing process', [k('ospf', 'Open Shortest Path First (OSPF)', [a(P.num(1, 65535, 'Process ID'), () => { delete this.cfg.ospf; })])]),
         k('access-list', 'Add an access list entry', [a(P.num(1, 199, 'IP access list number'), (w) => { this.cfg.acls = (this.cfg.acls ?? []).filter((x) => x.id !== w[2]); })]),
@@ -245,14 +247,16 @@ export class CiscoShell extends BaseShell {
     const noDesc = k('description', 'Interface specific description', () => this.forTargets((o) => { delete o.description; }));
     const ipAddr = k('address', 'Set the IP address of an interface', [a(P.ip('IP address'), [a(P.mask('IP subnet mask'), (w) => this.setIp(w[2], w[3]))])]);
     const accessGroup = k('access-group', 'Specify access control for packets', [a(P.num(1, 199, 'IP access list (standard or extended)'), [k('in', 'inbound packets', (w) => this.setAcl(w[w.length - 2], 'in')), k('out', 'outbound packets', (w) => this.setAcl(w[w.length - 2], 'out'))])]);
+    const nat = k('nat', 'NAT interface commands', [k('inside', 'Inside interface for address translation', () => this.setNat('inside')), k('outside', 'Outside interface for address translation', () => this.setNat('outside'))]);
+    const noNat = k('nat', 'NAT interface commands', [k('inside', 'Inside interface for address translation', () => this.setNat(null)), k('outside', 'Outside interface for address translation', () => this.setNat(null))]);
     const noAccessGroup = k('access-group', 'Specify access control for packets', [a(P.num(1, 199, 'IP access list (standard or extended)'), [k('in', 'inbound packets', () => this.setAcl(null, 'in')), k('out', 'outbound packets', () => this.setAcl(null, 'out'))])]);
     if (this.ifKind === 'svi') return [
       k('ip', 'Interface Internet Protocol config commands', [ipAddr]), shut, desc,
       k('no', 'Negate a command or set its defaults', [k('ip', 'Interface Internet Protocol config commands', [k('address', 'Set the IP address of an interface', () => this.setIp(null, null))]), noShut, noDesc]),
     ];
     if (this.router) {
-      const nodes: Node[] = [k('ip', 'Interface Internet Protocol config commands', [ipAddr, accessGroup]), shut, desc,
-        k('no', 'Negate a command or set its defaults', [k('ip', 'Interface Internet Protocol config commands', [k('address', 'Set the IP address of an interface', () => this.setIp(null, null)), noAccessGroup]), noShut, noDesc])];
+      const nodes: Node[] = [k('ip', 'Interface Internet Protocol config commands', [ipAddr, accessGroup, ...(this.ifKind === 'tunnel' ? [] : [nat])]), shut, desc,
+        k('no', 'Negate a command or set its defaults', [k('ip', 'Interface Internet Protocol config commands', [k('address', 'Set the IP address of an interface', () => this.setIp(null, null)), noAccessGroup, noNat]), noShut, noDesc])];
       if (this.ifKind === 'tunnel') {
         const T = () => this.cfg.tunnels!.find((t) => t.name === this.ifs[0])!, nn = nodes.find((n) => n.kw === 'no')!;
         nodes.push(k('tunnel', 'protocol-over-protocol tunneling', [
@@ -273,7 +277,7 @@ export class CiscoShell extends BaseShell {
         k('mode', 'Set trunking mode of the interface', [
           k('access', 'Set trunking mode to ACCESS unconditionally', () => this.forPorts((pt) => { pt.mode = 'access'; })),
           k('trunk', 'Set trunking mode to TRUNK unconditionally', () => this.forPorts((pt) => { pt.mode = 'trunk'; })),
-          k('dynamic', 'Set trunking mode to dynamically negotiate access or trunk mode', [a(P.line('LINE', 'auto | desirable'), () => this.hint('DTP (mode dynamic) n’est pas simulé : utilisez « switchport mode access » ou « switchport mode trunk ».'))]),
+          k('dynamic', 'Set trunking mode to dynamically negotiate access or trunk mode', [a(P.line('LINE', 'auto | desirable'), () => this.hint('DTP (mode dynamic) n’est pas simulé : utilise « switchport mode access » ou « switchport mode trunk ».'))]),
         ]),
         k('access', 'Set access mode characteristics of the interface', [k('vlan', 'Set VLAN when interface is in access mode', [vl('VLAN ID of the VLAN when this port is in access mode', (v) => this.accessVlan(v))])]),
         k('trunk', 'Set trunking characteristics of the interface', [
@@ -310,6 +314,7 @@ export class CiscoShell extends BaseShell {
         k('interface', 'IP interface status and configuration', [k('brief', 'Brief summary of IP status and configuration', () => this.showIpIntBrief())]),
         ...(this.router || this.l3switch ? [k('route', 'IP routing table', () => this.showIpRoute())] : []),
         ...(this.router ? [
+          k('nat', 'IP NAT information', [k('translations', 'Translation entries', () => this.showNat())]),
           k('ospf', 'OSPF information', [k('neighbor', 'Neighbor list', () => this.showVoisins())]),
           k('dhcp', 'Show items in the DHCP database', [k('binding', 'DHCP address bindings', () => this.showDhcpBinding()), k('pool', 'DHCP pools information', () => this.showDhcpPool())]),
         ] : []),
@@ -445,6 +450,9 @@ export class CiscoShell extends BaseShell {
       if (ip) { s.ip = ip; s.mask = mask!; } else { delete s.ip; delete s.mask; }
     } else { const s = this.cfg.svis!.find((x) => `Vlan${x.vlan}` === n)!; if (ip) { s.ip = ip; s.mask = mask!; } else { delete s.ip; delete s.mask; } }
   }
+  setNat(v: 'inside' | 'outside' | null) { const n = this.ifs[0], o: any = this.ifKind === 'port' ? getPort(this.dev, n) : this.cfg.subifs?.find((x) => x.name === n); if (o) { if (v) o.nat = v; else delete o.nat; } }
+  natGlobal(acl: string, texte: string, _surcharge: boolean) { const r = parseCiscoIf(this.dev, texte), ifc = r.kind === 'ports' ? r.names[0] : r.kind === 'subif' ? r.name : null; if (!ifc) { this.print("% Invalid input detected at '^' marker."); return; } this.cfg.nat = [...(this.cfg.nat ?? []).filter((n) => n.acl !== acl), { acl, ifc }]; }
+  showNat() { const L = this.ctx.rt.nat?.[this.dev.id] ?? []; if (!L.length) { this.hint('Aucune traduction pour l’instant : il faut qu’un message soit passé.'); return; } this.print('Pro Inside global      Inside local       Outside local      Outside global'); L.forEach((e, i) => this.print(`icmp ${pad(e.outside + ':' + (i + 1), 18)}${pad(e.inside + ':' + (i + 1), 19)}${pad(e.dst + ':' + (i + 1), 19)}${e.dst}:${i + 1}`)); }
   setAcl(id: string | null, dir: 'in' | 'out') {
     const key = dir === 'in' ? 'aclIn' : 'aclOut';
     const n = this.ifs[0];
@@ -509,12 +517,12 @@ export class CiscoShell extends BaseShell {
   ospfNet(net: string, wc: string, area: number) {
     const o = this.cfg.ospf!, n = intToIp((parseIp(net)! & ~parseIp(wc)!) >>> 0);
     if (isMask(wc) && maskToPrefix(wc)! > 0 && wc !== '255.255.255.255') this.hint(`« ${wc} » ressemble à un masque. OSPF veut l’inverse, le masque générique : ${intToIp(~parseIp(wc)! >>> 0)}.`);
-    o.networks = o.networks.filter((x) => !(x.network === n && x.wc === wc)); o.networks.push({ network: n, wc, area });
+    const deja = o.networks.find((x) => x.network === n && x.wc === wc); if (deja) deja.area = area; else o.networks.push({ network: n, wc, area });
   }
   passive(text: string, on: boolean) {
     const r = parseCiscoIf(this.dev, text), nom = r.kind === 'ports' ? r.names[0] : r.kind === 'subif' ? r.name : /^tu\D*(\d+)$/i.test(text) ? 'Tunnel' + /(\d+)$/.exec(text)![1] : null;
     if (!nom) { this.print("% Invalid input detected at '^' marker."); return; }
-    const o = this.cfg.ospf!; o.passive = (o.passive ?? []).filter((x) => x !== nom); if (on) o.passive.push(nom);
+    const o = this.cfg.ospf!; if (on) { if (!o.passive?.includes(nom)) (o.passive ??= []).push(nom); } else if (o.passive) o.passive = o.passive.filter((x) => x !== nom);
   }
   showVoisins() {
     this.print('', `${pad('Neighbor ID', 16)}${pad('Pri', 6)}${pad('State', 16)}${pad('Dead Time', 12)}${pad('Address', 16)}Interface`);
@@ -536,7 +544,7 @@ export class CiscoShell extends BaseShell {
   delRoute(net: string, mask: string, via?: string) {
     this.cfg.routes = (this.cfg.routes ?? []).filter((r) => !(r.network === net && r.mask === mask && (!via || r.nextHop === via || (r.exitIf ?? '').toLowerCase().startsWith(via.toLowerCase().slice(0, 2)))));
   }
-  exclude(lo: string, hi: string) { (this.cfg.dhcpExcluded ??= []).push({ start: lo, end: hi }); }
+  exclude(lo: string, hi: string) { if (this.cfg.dhcpExcluded?.some((r) => r.start === lo && r.end === hi)) return; (this.cfg.dhcpExcluded ??= []).push({ start: lo, end: hi }); }
   unexclude(lo: string, hi: string) { this.cfg.dhcpExcluded = (this.cfg.dhcpExcluded ?? []).filter((r) => !(r.start === lo && r.end === hi)); }
   curPool() { return this.cfg.dhcpPools?.find((x) => x.name === this.pool); }
 
@@ -577,6 +585,7 @@ export class CiscoShell extends BaseShell {
     const acls = (this.cfg.acls ??= []);
     let acl = acls.find((x) => x.id === id);
     if (!acl) { acl = { id, type, entries: [] }; acls.push(acl); acls.sort((x, y) => +x.id - +y.id); }
+    if (acl.entries.some((e) => JSON.stringify(e) === JSON.stringify(entry))) return; // déjà là
     acl.entries.push(entry);
   }
 
@@ -782,6 +791,7 @@ export class CiscoShell extends BaseShell {
         L.push(pt.ip ? ` ip address ${pt.ip} ${pt.mask}` : ' no ip address');
         if (pt.aclIn) L.push(` ip access-group ${pt.aclIn} in`);
         if (pt.aclOut) L.push(` ip access-group ${pt.aclOut} out`);
+        if (pt.nat) L.push(` ip nat ${pt.nat}`);
         L.push(' duplex auto', ' speed auto');
       }
       if (!pt.adminUp) L.push(' shutdown');
@@ -793,6 +803,7 @@ export class CiscoShell extends BaseShell {
         L.push(s.ip ? ` ip address ${s.ip} ${s.mask}` : ' no ip address');
         if (s.aclIn) L.push(` ip access-group ${s.aclIn} in`);
         if (s.aclOut) L.push(` ip access-group ${s.aclOut} out`);
+        if (s.nat) L.push(` ip nat ${s.nat}`);
         if (!s.adminUp) L.push(' shutdown');
         L.push('!');
       }
@@ -809,6 +820,7 @@ export class CiscoShell extends BaseShell {
     if (this.l3switch && c.ipRouting) L.push('ip routing', '!');
     if (sw && c.defaultGateway) L.push(`ip default-gateway ${c.defaultGateway}`, '!');
     if (!sw) {
+      for (const n of c.nat ?? []) L.push(`ip nat inside source list ${n.acl} interface ${n.ifc} overload`);
       L.push('ip classless');
       for (const r of c.routes ?? []) L.push(`ip route ${r.network} ${r.mask} ${r.nextHop ?? r.exitIf}${r.distance && r.distance > 1 ? ' ' + r.distance : ''}`);
       L.push('!', 'ip flow-export version 9', '!');

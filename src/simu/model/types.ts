@@ -20,6 +20,7 @@ export interface Port {
   mask?: string;
   aclIn?: string;
   aclOut?: string;
+  nat?: 'inside' | 'outside';
 }
 
 export interface SubInterface {
@@ -32,6 +33,7 @@ export interface SubInterface {
   description?: string;
   aclIn?: string;
   aclOut?: string;
+  nat?: 'inside' | 'outside';
 }
 
 export interface Svi { vlan: number; ip?: string; mask?: string; adminUp: boolean; description?: string }
@@ -67,6 +69,7 @@ export interface DeviceConfig {
   routes?: StaticRoute[];
   ospf?: Ospf;
   tunnels?: Tunnel[];
+  nat?: { acl: string; ifc: string }[];
   defaultGateway?: string;
   ipRouting?: boolean;
   enableSecret?: string;

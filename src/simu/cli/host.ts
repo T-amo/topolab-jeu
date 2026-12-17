@@ -14,7 +14,7 @@ export class HostShell extends BaseShell {
   pingProbe(target: string) { return ping(this.ctx.get(), this.ctx.deviceId, target, this.ctx.rt); }
   constructor(ctx: ShellCtx) { super(ctx); }
   prompt() { return 'C:\\>'; }
-  banner() { return ['Invite de commandes (simulation TopoLab)', 'Tapez « help » pour la liste des commandes.', '']; }
+  banner() { return ['Invite de commandes (simulation TopoLab)', 'Tape « help » pour la liste des commandes.', '']; }
   helpLines() { return this.helpText(); }
   helpText() {
     return ['Commandes disponibles :', '  arp -a | -d          Affiche ou vide le cache ARP', '  cls                  Efface l’écran',
@@ -37,7 +37,7 @@ export class HostShell extends BaseShell {
       case 'ipconfig': {
         const opt = (toks[1] ?? '').toLowerCase();
         if (opt === '/renew') {
-          if (h.mode !== 'dhcp') { this.hint('La carte est en adressage statique : passez en mode DHCP dans l’onglet Configuration IP (ou « ipconfig /renew » le fera pour vous).'); }
+          if (h.mode !== 'dhcp') { this.hint('La carte était en adresse fixe : elle passe en automatique (DHCP).'); }
           const r = dhcpRenew(this.p, this.dev.id);
           if (r.ok) this.ipconfig(false); else { this.print(r.message.startsWith('Échec DHCP : la carte') ? 'DHCP request failed.' : 'DHCP request failed. APIPA is being used.'); this.hint(r.message); r.notes?.forEach((n) => this.hint(n)); }
           return;

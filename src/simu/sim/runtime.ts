@@ -1,7 +1,7 @@
 // État dynamique non sauvegardé : caches ARP et tables MAC apprises pendant la simulation.
 export interface ArpEntry { ip: string; mac: string; ifName: string }
 export interface MacEntry { mac: string; port: string; vlan: number }
-export interface Runtime { arp: Record<string, ArpEntry[]>; mac: Record<string, MacEntry[]> }
+export interface Runtime { arp: Record<string, ArpEntry[]>; mac: Record<string, MacEntry[]>; nat?: Record<string, { inside: string; outside: string; dst: string }[]> }
 export function createRuntime(): Runtime { return { arp: {}, mac: {} }; }
 export function learnArp(rt: Runtime | undefined, dev: string, e: ArpEntry) {
   if (!rt) return;

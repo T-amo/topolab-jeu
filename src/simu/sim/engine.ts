@@ -18,7 +18,7 @@ export interface SimEvent {
   layer?: string;
   tunnel?: 'clair' | 'protege'; // paquet emballé dans un tunnel
 }
-export interface Packet { src: string; dst: string; ttl: number; type: 'echo-request' | 'echo-reply' | 'tunnel'; emballe?: number; protege?: boolean }
+export interface Packet { src: string; dst: string; ttl: number; type: 'echo-request' | 'echo-reply' | 'tunnel'; emballe?: number; protege?: boolean; nat?: { dev: string; inside: string; outside: string }[] }
 
 type Fail = { ok: false; kind: 'timeout' | 'unreachable' | 'ttl'; reason: string; at: Device; replyFrom?: string; routers: RouterHop[] };
 type Ok = { ok: true; dev: Device; ifc: L3If | null; ttl: number; routers: RouterHop[]; src: string };
@@ -85,7 +85,7 @@ export function routeLookup(p: Project, d: Device, dst: string, depth = 0): Look
   }
   const hasIp = l3Interfaces(p, d).some((i) => i.up);
   if (!hasIp) return { ok: false, reason: `${d.name} n'a aucune interface IP active.` };
-  return { ok: false, reason: isRouter(d) ? `${d.name} n'a aucune route vers ${dst} (vérifiez « show ip route »).` : `${d.name} ne connaît pas de chemin vers ${dst} (pas de passerelle par défaut).` };
+  return { ok: false, reason: isRouter(d) ? `${d.name} n’a aucune route vers ${dst} (regarde « show ip route »).` : `${d.name} ne connaît pas de chemin vers ${dst} (pas de passerelle par défaut).` };
 }
 
 // ---------- ACL ----------
@@ -120,7 +120,7 @@ export function arpResolve(p: Project, d: Device, ifc: L3If, nextHop: string, ev
   }
   if (cands.length > 1) {
     const names = cands.map(c => c.ifc.dev.name).join(', ');
-    const reason = `Conflit d’adresse IP : ${nextHop} est utilisée par plusieurs interfaces joignables (${names}). Corrigez les adresses avant de poursuivre.`;
+    const reason = `Conflit d’adresse IP : ${nextHop} est utilisée par plusieurs interfaces joignables (${names}). Corrige d’abord ces adresses.`;
     events.push({ kind, at: d.id, text: reason, status: 'fail', layer: 'Couche 2' });
     return { ok: false, reason };
   }
@@ -177,6 +177,8 @@ export function deliver(p: Project, origin: Device, pkt: Packet, events: SimEven
       // Routeur
       const inAcl = aclPermits(cur, ingress.aclIn, pkt.src, pkt.dst);
       if (!inAcl.ok) return fail('unreachable', `L'ACL ${ingress.aclIn} appliquée en entrée sur ${ingress.name} de ${cur.name} bloque le paquet ${pkt.src} → ${pkt.dst}.`, ingress.ip);
+      const trad = ingress.nat === 'outside' ? pkt.nat?.find((t) => t.dev === cur.id && t.outside === pkt.dst) : undefined;
+      if (trad) { events.push({ kind: 'ICMP', at: cur.id, text: `${cur.name} reconnaît la réponse et la rend à ${trad.inside} (NAT).`, status: 'info', layer: 'Couche 3' }); pkt.dst = trad.inside; }
       const own = l3Interfaces(p, cur).find((i) => i.ip === pkt.dst && i.up);
       if (own) { events.push({ kind: 'ICMP', at: cur.id, text: `${cur.name} reçoit le paquet destiné à son interface ${own.name} (${own.ip}).`, status: 'ok', layer: 'Couche 3' }); return { ok: true, dev: cur, ifc: own, ttl: pkt.ttl, routers, src: pkt.src }; }
       pkt.ttl -= 1;
@@ -189,6 +191,15 @@ export function deliver(p: Project, origin: Device, pkt: Packet, events: SimEven
     if (ingress && isRoutingDevice(cur)) {
       const outAcl = aclPermits(cur, r.ifc.aclOut, pkt.src, pkt.dst);
       if (!outAcl.ok) return fail('unreachable', `L'ACL ${r.ifc.aclOut} appliquée en sortie sur ${r.ifc.name} de ${cur.name} bloque le paquet ${pkt.src} → ${pkt.dst}.`, ingress.ip);
+    }
+    if (ingress && ingress.nat === 'inside' && r.ifc.nat === 'outside') {
+      const regle = cur.config.nat?.find((n) => n.ifc === r.ifc.name && cur.config.acls?.some((x) => x.id === n.acl) && aclPermits(cur, n.acl, pkt.src, pkt.dst).ok);
+      if (regle) {
+        events.push({ kind: 'ICMP', at: cur.id, text: `${cur.name} remplace l’adresse ${pkt.src} par ${r.ifc.ip} (NAT).`, status: 'info', layer: 'Couche 3' });
+        (pkt.nat ??= []).push({ dev: cur.id, inside: pkt.src, outside: r.ifc.ip });
+        if (rt) { const L = ((rt.nat ??= {})[cur.id] ??= []); if (!L.some((x) => x.inside === pkt.src && x.dst === pkt.dst)) L.push({ inside: pkt.src, outside: r.ifc.ip, dst: pkt.dst }); }
+        pkt.src = r.ifc.ip;
+      }
     }
     events.push({ kind: 'ICMP', at: cur.id, text: ingress
       ? `${cur.name} route le paquet vers ${pkt.dst} : sortie ${r.ifc.name}, prochain saut ${r.nextHop}${r.nextHop === pkt.dst ? ' (réseau directement connecté)' : ''}. TTL=${pkt.ttl}.`
@@ -230,7 +241,8 @@ export function ping(p: Project, srcId: string, dst: string, rt?: Runtime, ttl?:
   if (!src) return { success: false, outcome: 'timeout', events, reason: 'Équipement source introuvable.' };
   if (!isIp(dst)) return { success: false, outcome: 'timeout', events, reason: `Adresse invalide : ${dst}` };
   events.push({ kind: 'ICMP', at: src.id, text: `${src.name} lance un ping vers ${dst}.`, status: 'info' });
-  const req = deliver(p, src, { src: '', dst, ttl: ttl ?? initialTtl(src), type: 'echo-request' }, events, rt);
+  const q: Packet = { src: '', dst, ttl: ttl ?? initialTtl(src), type: 'echo-request', nat: [] };
+  const req = deliver(p, src, q, events, rt);
   if (!req.ok) {
     return { success: false, outcome: req.kind, events, reason: req.reason, replyFrom: req.replyFrom };
   }
@@ -238,7 +250,7 @@ export function ping(p: Project, srcId: string, dst: string, rt?: Runtime, ttl?:
     events.push({ kind: 'ICMP', at: src.id, text: 'Réponse locale (adresse de l’équipement lui-même).', status: 'ok' });
     return { success: true, outcome: 'reply', events, replyFrom: dst, ttl: initialTtl(src), src: req.src };
   }
-  const rep = deliver(p, req.dev, { src: dst, dst: req.src, ttl: initialTtl(req.dev), type: 'echo-reply' }, events, rt);
+  const rep = deliver(p, req.dev, { src: dst, dst: req.src, ttl: initialTtl(req.dev), type: 'echo-reply', nat: q.nat }, events, rt);
   if (!rep.ok) {
     const reason = `La requête est arrivée à ${req.dev.name}, mais la réponse ne peut pas revenir : ${rep.reason}`;
     events.push({ kind: 'ICMP', at: rep.at.id, text: reason, status: 'fail' });

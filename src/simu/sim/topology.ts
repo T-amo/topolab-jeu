@@ -58,6 +58,7 @@ export interface L3If {
   attach: Attach;
   aclIn?: string;
   aclOut?: string;
+  nat?: 'inside' | 'outside';
 }
 
 export function sviUp(p: Project, d: Device, vlan: number): boolean {
@@ -79,12 +80,12 @@ export function l3Interfaces(p: Project, d: Device, includeNoIp = false): L3If[]
     if (h.ip || includeNoIp) out.push({ dev: d, name: port.name, ip: h.ip, mask: h.mask, up: portUp(p, d, port.name) && !!h.ip, mac: port.mac, attach: { type: 'port', port: port.name, vlan: null } });
   } else if (isRouter(d)) {
     for (const port of d.ports) {
-      if (port.ip || includeNoIp) out.push({ dev: d, name: port.name, ip: port.ip ?? '', mask: port.mask ?? '', up: portUp(p, d, port.name) && !!port.ip, mac: port.mac, attach: { type: 'port', port: port.name, vlan: null }, aclIn: port.aclIn, aclOut: port.aclOut });
+      if (port.ip || includeNoIp) out.push({ dev: d, name: port.name, ip: port.ip ?? '', mask: port.mask ?? '', up: portUp(p, d, port.name) && !!port.ip, mac: port.mac, attach: { type: 'port', port: port.name, vlan: null }, aclIn: port.aclIn, aclOut: port.aclOut, nat: port.nat });
     }
     for (const s of d.config.subifs ?? []) {
       const parent = getPort(d, s.parent);
       if (!parent || s.vlan === undefined) continue;
-      if (s.ip || includeNoIp) out.push({ dev: d, name: s.name, ip: s.ip ?? '', mask: s.mask ?? '', up: portUp(p, d, parent.name) && s.adminUp && !!s.ip, mac: parent.mac, attach: { type: 'port', port: parent.name, vlan: s.vlan }, aclIn: s.aclIn, aclOut: s.aclOut });
+      if (s.ip || includeNoIp) out.push({ dev: d, name: s.name, ip: s.ip ?? '', mask: s.mask ?? '', up: portUp(p, d, parent.name) && s.adminUp && !!s.ip, mac: parent.mac, attach: { type: 'port', port: parent.name, vlan: s.vlan }, aclIn: s.aclIn, aclOut: s.aclOut, nat: s.nat });
     }
     const base = out.filter((i) => i.up);
     for (const t of d.config.tunnels ?? []) if (t.ip || includeNoIp) out.push({ dev: d, name: t.name, ip: t.ip ?? '', mask: t.mask ?? '', up: t.adminUp && !!t.ip && !!t.dest && base.some((i) => i.name === t.source || i.ip === t.source), mac: d.ports[0].mac, attach: { type: 'tunnel' }, aclIn: t.aclIn, aclOut: t.aclOut });
