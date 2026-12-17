@@ -19,7 +19,7 @@ function serveur(dossier = JEU, transforme) {
   });
 }
 /* expose les fonctions internes utiles aux essais, sans toucher au fichier */
-const expose = (nom, b) => nom !== 'index.html' ? b : Buffer.from(b.toString('utf8').replace('const ESSAI=true', 'const ESSAI=' + !!process.env.ESSAI).replace(/window\.__t=\{[^}]*\}|\/\*ACCROCHE-ESSAIS\*\//, 'window.__t={G:()=>g3,SITES,MS,check,ping,ticket,D,S:()=>S,KIND,ecarts,prochaine,pose1,sain,lease,route,ITEM,neufDe,PIR,ALL,LV,TEAM,CLUE,A,quests,def,link,tap,save,fill,nextM,attaque,apply,indice,setS:v=>{S=v;render()},guide:()=>guide,niv:()=>niv,mode:()=>mode,marks:()=>marks,busy:()=>busy,monte:()=>monte,render};'));
+const expose = (nom, b) => nom !== 'index.html' ? b : Buffer.from(b.toString('utf8').replace('const ESSAI=true', 'const ESSAI=' + !!process.env.ESSAI).replace(/window\.__t=\{[^}]*\}|\/\*ACCROCHE-ESSAIS\*\//, 'window.__t={J,G:()=>g3,SITES,MS,check,ping,ticket,D,S:()=>S,KIND,ecarts,prochaine,pose1,sain,lease,route,ITEM,neufDe,PIR,ALL,LV,TEAM,CLUE,A,quests,def,link,tap,save,fill,nextM,attaque,apply,indice,setS:v=>{S=v;render()},guide:()=>guide,niv:()=>niv,mode:()=>mode,marks:()=>marks,busy:()=>busy,monte:()=>monte,render};'));
 
 async function navigateur() {
   return chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });

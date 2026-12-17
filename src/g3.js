@@ -43,6 +43,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
+import { hiver } from './hiver.js';
 window.makeG3 = function (i) {
   let t = (g) => new Color(g),
     e = (g, M, w) => new Vector3(g, M, w),
@@ -188,7 +189,10 @@ window.makeG3 = function (i) {
     at = 1,
     ot = 0,
     Mt = '',
-    Q = 1;
+    Q = 1,
+    Md = 1;
+  const haut = (g) => (Md === 2 ? HV.K : K)[g],
+    cle = (g) => Md + '|' + g + '|' + s();
   function rt(g, M, w, C, D, $, z, G, k, pt, Dt, ae = '#fff', Ue = 0) {
     for (let qe = 0; qe < $; qe++)
       for (let ye = 0; ye < z; ye++) {
@@ -304,6 +308,7 @@ window.makeG3 = function (i) {
   function Wt(g) {
     let M = s();
     et && tt(et);
+    if (Md === 2) return ((et = HV.ville(g)), R());
     let w = new Scene(),
       C = new Group();
     w.add(C);
@@ -601,10 +606,14 @@ window.makeG3 = function (i) {
       [2.85, 4],
     ])
       G.box(ke, 1.7, 0.2, w.w, ye, 0, -4.45).box(ke, 0.2, 0.26, w.t, ye, 1.7, -4.45).box(ke, 0.3, 0.24, w.t, ye, 0, -4.43);
-    (G.box(0.2, 1.1, 9.2, w.w, -4.85, 0, 0.1).box(0.26, 0.16, 9.2, w.t, -4.85, 1.1, 0.1), w.d(G), $.add(G.mesh()));
+    (G.box(0.2, 1.1, 9.2, w.w, -4.85, 0, 0.1).box(0.26, 0.16, 9.2, w.t, -4.85, 1.1, 0.1), (() => {
+      let E = new S();
+      (w.d(G, E), E.p.length && $.add(E.mesh(f, 0)));
+    })(), $.add(G.mesh()));
     let k = ft('#ff6a2b', '#ffcb55');
     k.position.set(-1.7, 0, -3.2);
-    let pt = ft({ resto: '#d6383f', shop: '#4a97dd', bur: '#15936d', bank: '#26365e' }[g], 0);
+    let pt = ft(w.c || { resto: '#d6383f', shop: '#4a97dd', bur: '#15936d', bank: '#26365e' }[g], 0);
+    pt.visible = !w.sans;
     (pt.position.set(1.5, 0, -3.4), $.add(k, pt));
     let Dt = new Mesh(new RingGeometry(0.95, 1.1, 40), new MeshBasicMaterial({ color: '#ff6a2b', transparent: !0, side: 2 }));
     ((Dt.rotation.x = -Math.PI / 2), (Dt.position.y = 0.03), (Dt.visible = !1), $.add(Dt));
@@ -760,7 +769,7 @@ window.makeG3 = function (i) {
     Vt = null,
     Rt = [];
   function Ct(g) {
-    ((Pt = !1), Lt(900), (!q || q.key !== g.key || q.night !== s()) && V(g.site, g.key), (Ht = g.net), (Xt = g.sel), (Vt = g.slot));
+    ((Pt = !1), Lt(900), (!q || q.key !== g.key || q.night !== s()) && V(g.site, g.key), (Ht = g.net), (Xt = g.sel), (Vt = g.slots || (g.slot ? [{ ...g.slot, id: '_slot' }] : [])));
     let M = 0;
     for (let z in q.dv) {
       let G = Ht.dev.find((k) => k.id === z);
@@ -785,15 +794,17 @@ window.makeG3 = function (i) {
       let G = q.dv[z.id];
       G.led && ((G.n = g.used(z.id)), It(G, 9));
     }
-    if (Vt && !q.slot) {
-      let z = new Mesh(new BoxGeometry(1.6, 0.5, 0.8), new MeshBasicMaterial({ color: '#fff', transparent: !0, opacity: 0.5 }));
-      z.userData.own = 1;
-      let G = Ot(Vt);
-      (z.position.set(G.x, 0.3, G.z), q.g.add(z), (q.slot = z));
-    }
-    (!Vt && q.slot && (x(q.slot), (q.slot = null)), (q.fresh = 0));
+    q.slots = q.slots || {};
+    for (let z of Vt)
+      if (!q.slots[z.id]) {
+        let G = new Mesh(new BoxGeometry(z.w || 1.6, 0.5, z.d || 0.8), new MeshBasicMaterial({ color: z.col || '#fff', transparent: !0, opacity: 0.5 })),
+          k = Ot(z);
+        ((G.userData.own = 1), G.position.set(k.x, z.d ? 0.42 : 0.3, k.z), q.g.add(G), (q.slots[z.id] = G));
+      }
+    for (let z in q.slots) Vt.some((G) => G.id === z) || (x(q.slots[z]), delete q.slots[z]);
+    q.fresh = 0;
     let D = Ht.dev.map((z) => ({ id: z.id, n: z.name, ...g.info(z), ...Ot(z), y: 0, dz: z.t === 'net' ? 0.3 : 0.62 }));
-    Vt && D.push({ id: '_slot', n: 'Emplacement vide', c: 'free', ...Ot(Vt), y: 0, dz: 0.62 });
+    for (let z of Vt) D.push({ id: z.id, n: z.n || 'Emplacement vide', c: 'free', ...Ot(z), y: 0, dz: 0.62 });
     let $ = JSON.stringify(D) + Xt;
     if ($ !== _.q || _.kind !== 'room') {
       ((_.q = $), (_.kind = 'room'));
@@ -1070,7 +1081,7 @@ window.makeG3 = function (i) {
     yt = null,
     kt = { malo: ['#ff6a2b', 1.2, 0.75], ines: ['#2a62c4', -0.75, 0.85], sacha: ['#15936d', 0.35, -1.15] };
   function ce(g, M) {
-    let w = St[g];
+    let w = yt.obj[g];
     if (!w || yt.o[g]) return;
     let C = new S(),
       D = new S(),
@@ -1250,6 +1261,9 @@ window.makeG3 = function (i) {
     }
     (d(), (Mn = 0));
   }
+  const HV = hiver({ S, ft, U, N, H, m, f, dt, calme: n, nuit: s, b, X, Nt });
+  Object.assign(nt, HV.pieces);
+  Object.assign(st, HV.appareils);
   let J = 0,
     Y = 0,
     Et = 0,
@@ -1287,18 +1301,18 @@ window.makeG3 = function (i) {
       ze || ((j += ot * C), (ot *= Math.pow(0.02, C)));
       let z = Math.min(13, y.aspect * 4.6);
       if (((j = Math.max(Math.min(z - 2.4, 13), Math.min(Math.max(28.4 - z, 13), j))), (it += (j - it) * $), ia(), !D)) {
-        ((et.tram.position.x = ((L * 3.2) % 78) - 34), (et.car.position.x = 44 - ((L * 4.4) % 64)), (et.car.rotation.y = Math.PI));
+        (et.anim && et.anim(L, C), et.tram && ((et.tram.position.x = ((L * 3.2) % 78) - 34), (et.car.position.x = 44 - ((L * 4.4) % 64)), (et.car.rotation.y = Math.PI)));
         for (let G of et.ppl)
           ((G.position.x += G.v * C),
             (G.position.x > 31 || G.position.x < -6) && ((G.v *= -1), (G.rotation.y *= -1)),
             (G.body.position.y = Math.abs(Math.sin(L * 6 + G.id)) * 0.07));
-        et.cl.forEach((G, k) => {
+        (et.cl || []).forEach((G, k) => {
           ((G.position.x += C * (0.12 + k * 0.03)), G.position.x > 44 && (G.position.x = -18));
         });
       }
       ((et.mark.visible = Q > 0),
         Q > 0 &&
-          (et.mark.position.set(W[Q], Math.min(8.3, K[Q] + 1.25) + (D ? 0 : Math.abs(Math.sin(L * 2.6)) * 0.4), 0.6),
+          (et.mark.position.set(W[Q], Math.min(Md === 2 ? 9.4 : 8.3, haut(Q) + 1.25) + (D ? 0 : Math.abs(Math.sin(L * 2.6)) * 0.4), 0.6),
           (et.mark.rotation.y = D ? 0 : Math.sin(L * 1.6) * 0.5)));
       for (let G of Rt) {
         let k = E(G.x, -0.1, 3.4);
@@ -1338,7 +1352,7 @@ window.makeG3 = function (i) {
               }),
             k === 'net' && (pt.position.y = Math.sin(L * 1.4) * 0.08));
         }
-        (q.slot && (q.slot.material.opacity = 0.4 + Math.sin(L * 4) * 0.2),
+        (Object.values(q.slots || {}).forEach((k) => (k.material.opacity = 0.4 + Math.sin(L * 4) * 0.2)),
           (q.fx = q.fx.filter(
             (k) => (
               (k.v.y -= 9 * C),
@@ -1383,7 +1397,7 @@ window.makeG3 = function (i) {
     if (!w) return;
     let C = Ot(w),
       D = ni(M),
-      $ = D && D !== g && D !== '_slot' ? ((z) => e(z.x, 0, z.z))(Ot(Ht.dev.find((z) => z.id === D))) : bn(M);
+      $ = D && D !== g && !D.startsWith('_slot') ? ((z) => e(z.x, 0, z.z))(Ot(Ht.dev.find((z) => z.id === D))) : bn(M);
     (q.pre.geometry.dispose(),
       (q.pre.geometry = new TubeGeometry(
         new QuadraticBezierCurve3(e(C.x, 0.5, C.z), e((C.x + $.x) / 2, 1.1, (C.z + $.z) / 2), e($.x, D && D !== g ? 0.45 : 0.2, $.z)),
@@ -1501,7 +1515,7 @@ window.makeG3 = function (i) {
         (D > 0 && (ot = ot * 0.6 - (((M.x - Yt.lx) * C) / D) * 0.4), (Yt.lx = M.x), (Yt.t = g.timeStamp));
         return;
       }
-      if (Yt.id && Yt.id !== '_slot' && i.canDrag()) return Qt(Yt.id, M);
+      if (Yt.id && !Yt.id.startsWith('_slot') && i.canDrag()) return Qt(Yt.id, M);
       let w = (2 * v.fit * v.d * Math.tan((y.fov * Math.PI) / 360)) / Ke;
       ((v.tx = Math.max(-4.5, Math.min(4.5, Yt.x - (M.x - Yt.p.x) * w))), (v.tz = Math.max(-4.5, Math.min(4.5, Yt.z - ((M.y - Yt.p.y) * w) / Math.sin(ti)))));
     }));
@@ -1525,7 +1539,7 @@ window.makeG3 = function (i) {
       if (w.id && i.canDrag()) {
         let $ = ni(C);
         if ($ === w.id) return i.tap(w.id);
-        ($ && $ !== w.id && $ !== '_slot' && w.id !== '_slot' && i.join(w.id, $), Rt.forEach((z) => z.e.classList.toggle('s', z.id === Xt)));
+        ($ && $ !== w.id && !$.startsWith('_slot') && !w.id.startsWith('_slot') && i.join(w.id, $), Rt.forEach((z) => z.e.classList.toggle('s', z.id === Xt)));
       }
       return;
     }
@@ -1548,7 +1562,7 @@ window.makeG3 = function (i) {
     ),
     requestAnimationFrame(Gt),
     Wt(0),
-    (Mt = '0|' + s()),
+    (Mt = cle(0)),
     r.compile(et.s, y));
   let as = () => {
     let g = new Scene();
@@ -1587,8 +1601,9 @@ window.makeG3 = function (i) {
     walk: (g) => ut(Ht && Ht.dev.find((M) => M.id === g)),
     dark: s,
     city(g, M) {
-      let w = M.lvl + '|' + s(),
-        C = !Xe;
+      let C = !Xe;
+      Md = M.monde || 1;
+      let w = cle(M.lvl);
       ((Xe = 1),
         w !== Mt && (Wt(M.lvl), (Mt = w)),
         (Q = M.next),
@@ -1637,8 +1652,9 @@ window.makeG3 = function (i) {
     },
     fantome: Zt,
     local(g, M) {
-      let w = M.team.join();
-      (!yt || yt.lvl !== M.lvl || yt.night !== s() || yt.team !== w || M.neuf === 'lvl') && Fe(M);
+      let w = M.team.join(),
+        F = (M.monde || 1) + '|' + (M.serveurs || []).join();
+      (!yt || yt.lvl !== M.lvl || yt.night !== s() || yt.team !== w || yt.cle !== F || M.neuf === 'lvl') && (M.monde === 2 ? (yt && tt(yt), (yt = HV.salle(M)), R()) : Fe(M), (yt.cle = F), (yt.obj = M.monde === 2 ? HV.objets : St));
       for (let C in yt.o) (!M.a.includes(C) || C === M.neuf) && (x(yt.o[C]), delete yt.o[C]);
       if (
         ((_.innerHTML = ''),
@@ -1678,7 +1694,7 @@ window.makeG3 = function (i) {
           { e: X, sh: 1 },
         )),
         Wt(g),
-        (Mt = g + '|' + s()));
+        (Mt = cle(g)));
       let w = et.G[0];
       (n() || ((w.scale.y = 0.01), i.snd('gagne'), await b(1e3, (C) => (w.scale.y = Math.max(0.01, C)), { e: P, sh: 1 })), (w.scale.y = 1), R());
     },
@@ -1692,6 +1708,11 @@ window.makeG3 = function (i) {
     },
     joy() {
       (Lt(3200), q && (q.joy = L + 3));
+    },
+    fusee: () => et && et.fusee && (Lt(4000), et.fusee(it)),
+    signe: (g, M) => {
+      let w = Ht && Ht.dev.find((C) => C.id === g);
+      w && (Lt(1500), Jt(w, M ? '#15b884' : '#ff4d5a'), M || Bt(Ot(w).x, Ot(w).z, '#ff4d5a', 8, 0.6));
     },
     kind: () => Ie,
     loco: () => yt && { lvl: yt.lvl, o: Object.keys(yt.o) },
