@@ -279,7 +279,8 @@ function ticket(sid){const s=SITES.find(x=>x.id===sid);for(let i=0;i<200;i++){co
   const bad=s.goals.find(g=>!check(n,g).pass);if(bad)return{id:Math.random().toString(36).slice(2),site:sid,k,net:n,bad:bad.x,pay:{resto:90,shop:130,bur:190,bank:320}[sid]}}}
 
 /* ---------- état ---------- */
-const VERSION='1.1',KEY='topolab-entreprise-1';let S={cash:0,lvl:0,done:{},team:{},rest:{},tickets:[],cur:null,tab:'ville',jobs:0};
+/* ESSAI : true sur la page de test (bouton « Avancer » affiché), false pour les joueurs */
+const ESSAI=true,VERSION='1.1',KEY='topolab-entreprise-1';let S={cash:0,lvl:0,done:{},team:{},rest:{},tickets:[],cur:null,tab:'ville',jobs:0};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 /* relit une partie enregistrée, même ancienne ou abîmée, sans rien perdre de ce qui est lisible */
 function relire(s){const o={...S,...s},net=n=>n&&Array.isArray(n.dev)&&Array.isArray(n.links),objet=x=>x&&typeof x==='object'&&!Array.isArray(x);for(const k of['done','team','rest'])if(!objet(o[k]))o[k]={};
@@ -500,7 +501,7 @@ const js=u=>new Promise((y,n)=>{const e=document.createElement('script');e.src=u
 const boot=async d=>{
  try{const pret=js('g3.js').then(()=>{const m=window.makeG3({cache:()=>dlg.open,depart:()=>mode==='cable'&&!busy&&sel&&!dlg.open?sel:null,canDrag:()=>!busy,snd:n=>Son.play(n),site:i=>{guard=performance.now();i?A['site'](SITES[i-1].id):A.tab('boite')},tap:id=>{guard=performance.now();id==='_slot'?busy||shop():tap(id)},join:(a,b)=>{if(!busy){sel=null;if(mode==='test')test(a,b);else{if(mode!=='cable')mode='cable';link(a,b)}}},cable:k=>{if(busy||mode==='test')return;bulle();if(!k){if(sel||lien){sel=null;lien=null;draw()}return}if(k.startsWith('net-')||k.endsWith('-net')){Son.play('non');return say('Ce câble appartient à l’opérateur.','bad')}Son.play('tap');sel=null;lien=lien===k?null:k;say('Touche la croix rouge pour débrancher ce câble.');draw()}});return m});const tot=await Promise.race([pret,wait(3500)]);if(tot)g3=tot;else pret.then(m=>{g3att=m;if(!S.cur&&!dlg.open)render()},()=>{});const re=()=>{if(S.cur)draw();else if($('c3'))render()};new MutationObserver(re).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',re)}catch(e){console.warn('3D indisponible',e);g3=null}
  let brut=null;try{brut=localStorage.getItem(KEY);const s=d&&d.S||JSON.parse(brut);if(s&&s.done)S=relire(s);else if(brut)throw 0}catch(e){/* illisible : on la met de côté au lieu de l'écraser */if(brut)try{localStorage.setItem(KEY+'-secours',brut)}catch(x){}}
- try{render()}catch(e){console.warn('reprise impossible, retour en ville',e);S.cur=null;S.tab='ville';render()}if(location.hash==='#demo'||lit('topolab-demo')==='1')demarreDemo()};
+ try{render()}catch(e){console.warn('reprise impossible, retour en ville',e);S.cur=null;S.tab='ville';render()}const dm=lit('topolab-demo');if(location.hash==='#demo'||dm==='1'||(ESSAI&&dm!=='0'))demarreDemo()};
 const hot=window.claude&&window.claude.hot;if(hot){hot.snapshot&&hot.snapshot(()=>({S}))}hot&&hot.ready?hot.ready(boot):boot(hot&&hot.data);
 }
 </script></body></html>
