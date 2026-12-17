@@ -48,7 +48,10 @@ window.makeG3 = function (i) {
   let t = (g) => new Color(g),
     e = (g, M, w) => new Vector3(g, M, w),
     n = () => matchMedia('(prefers-reduced-motion:reduce)').matches,
+    force = !1,
+    minuit = !1,
     s = () => {
+      if (force) return !0;
       let g = document.documentElement.dataset.theme;
       return g ? g === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
     },
@@ -192,7 +195,7 @@ window.makeG3 = function (i) {
     Q = 1,
     Md = 1;
   const haut = (g) => (Md === 2 ? HV.K : K)[g],
-    cle = (g) => Md + '|' + g + '|' + s();
+    cle = (g) => Md + '|' + g + '|' + s() + '|' + minuit;
   function rt(g, M, w, C, D, $, z, G, k, pt, Dt, ae = '#fff', Ue = 0) {
     for (let qe = 0; qe < $; qe++)
       for (let ye = 0; ye < z; ye++) {
@@ -629,7 +632,7 @@ window.makeG3 = function (i) {
     let qe = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ color: '#ff6a2b' }));
     ((qe.visible = !1),
       $.add(qe),
-      (q = { s: D, g: $, key: M, dv: {}, ln: {}, tech: k, cli: pt, ring: Dt, pk: ae, pre: qe, fx: [], night: C, fresh: 1 }),
+      (q = { s: D, g: $, site: g, key: M, dv: {}, ln: {}, tech: k, cli: pt, ring: Dt, pk: ae, pre: qe, fx: [], night: C, fresh: 1 }),
       (T = 0),
       R(),
       (v.tx = v.tz = v.x = v.z = 0),
@@ -1238,8 +1241,9 @@ window.makeG3 = function (i) {
     let g = Math.tan((y.fov * Math.PI) / 360),
       M = Ie === 'local' && yt,
       w = (M ? M.W / 2 + 0.35 : 4.75) / (g * y.aspect) + (M ? M.D * 0.28 : 2.6),
-      C = (M ? M.D / 2 + 0.9 : 5.3) / g + 0.8;
+      C = (M ? M.D / 2 + (M.air || 0.9) : 5.3) / g + 0.8;
     v.fit = Math.max(w, C);
+    Ie === 'room' && q && q.site === 'atelier' && (v.fit *= 0.83); /* à l'établi, on se penche sur le serveur */
     let D = v.fit * v.d;
     (y.position.set(v.x + Math.sin(zs) * Math.cos(ti) * D, Math.sin(ti) * D + 0.2, v.z - 0.15 + Math.cos(zs) * Math.cos(ti) * D), y.lookAt(v.x, 0.2, v.z - 0.15));
   }
@@ -1261,7 +1265,7 @@ window.makeG3 = function (i) {
     }
     (d(), (Mn = 0));
   }
-  const HV = hiver({ S, ft, U, N, H, m, f, dt, calme: n, nuit: s, b, X, Nt });
+  const HV = hiver({ minuit: () => minuit, S, ft, U, N, H, m, f, dt, calme: n, nuit: s, b, X, Nt });
   Object.assign(nt, HV.pieces);
   Object.assign(st, HV.appareils);
   let J = 0,
@@ -1455,6 +1459,14 @@ window.makeG3 = function (i) {
       }
     }
     if (M) return M;
+    /* emplacements de l'atelier : la case touchée passe avant les étiquettes */
+    if (Vt)
+      for (let D of Vt)
+        if (D.w) {
+          let $ = Ot(D),
+            z = bn(g);
+          if (Math.abs(z.x - $.x) < D.w / 2 + 0.1 && Math.abs(z.z - $.z) < D.d / 2 + 0.1) return D.id;
+        }
     for (let D of Rt) if (D.p && Math.abs(g.x - D.p.x) < D.w / 2 + 6 && g.y > D.oy - 5 && g.y < D.oy + D.h + 7) return D.id;
     w = Math.max(44, rs() * 0.75);
     for (let D of Rt) {
@@ -1600,9 +1612,11 @@ window.makeG3 = function (i) {
     fly: $t,
     walk: (g) => ut(Ht && Ht.dev.find((M) => M.id === g)),
     dark: s,
+    nuit: (g) => { force = !!g; },
     city(g, M) {
       let C = !Xe;
       Md = M.monde || 1;
+      minuit = !!M.minuit;
       let w = cle(M.lvl);
       ((Xe = 1),
         w !== Mt && (Wt(M.lvl), (Mt = w)),

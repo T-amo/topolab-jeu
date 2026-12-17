@@ -77,10 +77,10 @@ export function hiver(o) {
     for (let i = 0; i < 6; i++) g.box(0.07 * s, 0.07 * s, 0.07 * s, '#fff', x + [-0.6, -0.35, -0.1, 0.15, 0.42, 0.62][i] * s, y + [0.3, 0.45, 0.2, 0.4, 0.42, 0.15][i] * s, z + 0.1 * s);
   };
   /* le grand cadran : or, bleu nuit, douze heures */
-  const cadran = (g, E, x, y, z, r) => {
+  const cadran = (g, E, x, y, z, r, minuit) => {
     const p = (a, b0, c, zz) => g.add(new CylinderGeometry(a, a, b0, 40), c, x, y, z + zz, PI / 2);
     p(r * 1.14, 0.16, '#c9974a', 0); p(r, 0.2, '#1c2f66', 0.02); p(r * 0.6, 0.22, '#26418a', 0.03); p(r * 0.2, 0.28, '#e7b85a', 0.04);
-    E.box(0.08 * r, 0.78 * r, 0.05, '#fff6dc', x, y, z + 0.2, 0, 0, 0).box(0.1 * r, 0.5 * r, 0.05, '#fff6dc', x - 0.13 * r, y - 0.06 * r, z + 0.22, 0, 0, 0.5);
+    E.box(0.08 * r, 0.78 * r, 0.05, '#fff6dc', x, y, z + 0.2, 0, 0, 0).box(0.1 * r, 0.5 * r, 0.05, '#fff6dc', x - (minuit ? 0 : 0.13 * r), y - (minuit ? 0 : 0.06 * r), z + 0.22, 0, 0, minuit ? 0 : 0.5);
     for (let i = 0; i < 12; i++) { const a = (i * PI) / 6; E.box(i % 3 ? 0.05 * r : 0.09 * r, 0.2 * r, 0.06, '#ffe08a', x + Math.sin(a) * r * 0.82, y + Math.cos(a) * r * 0.82 - 0.1 * r, z + 0.14, 0, 0, -a); }
   };
 
@@ -110,7 +110,7 @@ export function hiver(o) {
     (g, M, E) => { g.box(4.2, 1.2, 2.9, '#eaf3f4', 0, 0.1); vitrine(g, M, 0.9, 1.6, 0.9, '#3f86c9', 1.47); g.box(0.95, 1.1, 0.1, '#3f86c9', -0.9, 0.1, 1.48).box(1.5, 0.12, 0.8, '#3f86c9', -0.9, 1.25, 1.8).box(1.55, 0.07, 0.85, NEIGE, -0.9, 1.37, 1.8); colombage(g, M, { w: 4.2, d: 2.9, y: 1.3, n: 2, h: 1.1, mur: '#f7fbfb', bois: '#4a7ba8', volet: '#8fc4e0' }); toit(g, 4.8, 1.9, 3.4, '#5c7396', 0, 3.5, 0, 2, M, '#4a7ba8'); g.cyl(0.62, 0.4, 0.3, '#8a6a4a', 1.5, 4.9, -0.2, 12).box(0.7, 0.9, 0.7, '#c9b8a8', 1.5, 4.1, -0.2); cigogne(g, 1.35, 5.1, -0.2, 1.1, -1); cigogne(g, 1.75, 5.05, -0.1, 0.75, 1); },
     /* la Grande Horloge : tour de grès rose, cadran d'or, flèche */
     (g, M, E) => { const G = '#d99a86', G2 = '#c98672', G3 = '#efc0ae'; g.box(4.6, 0.3, 3.6, G2, 0, 0, 0.1).box(4.4, 2.5, 2.8, G, 0, 0.3); for (const x of [-1.6, 1.6]) { g.box(0.5, 3.2, 0.5, G2, x, 0.3, 1.5).add(new ConeGeometry(0.4, 1.1, 4), G3, x, 4, 1.5, 0, PI / 4).add(new ConeGeometry(0.22, 0.4, 4), NEIGE, x, 4.45, 1.5, 0, PI / 4); M.box(0.5, 1.1, 0.08, '#fff', x * 0.6, 0.9, 1.41); g.roof(0.7, 0.5, 0.12, G3, x * 0.6, 2, 1.45); } g.box(0.95, 1.4, 0.1, '#5b2f2a', 0, 0.3, 1.42).roof(1.3, 0.8, 0.14, G3, 0, 1.7, 1.46); g.box(4.6, 0.16, 3, NEIGE, 0, 2.8, 0);
-      g.box(2.9, 3.2, 2.5, G, 0, 2.9, 0); for (const x of [-1.4, 1.4]) for (const z of [-1.15, 1.2]) { g.box(0.34, 3.5, 0.34, G2, x, 2.9, z).add(new ConeGeometry(0.26, 0.9, 4), G3, x, 6.85, z, 0, PI / 4); } cadran(g, E, 0, 4.55, 1.3, 1.08); g.box(3.1, 0.16, 2.7, NEIGE, 0, 6.1, 0); g.add(new ConeGeometry(1.55, 2.6, 4), '#6f8f86', 0, 7.5, 0, 0, PI / 4).add(new ConeGeometry(0.75, 1.2, 4), NEIGE, 0, 8.3, 0, 0, PI / 4); E.sph(0.14, '#ffd75e', 0, 8.95, 0); },
+      g.box(2.9, 3.2, 2.5, G, 0, 2.9, 0); for (const x of [-1.4, 1.4]) for (const z of [-1.15, 1.2]) { g.box(0.34, 3.5, 0.34, G2, x, 2.9, z).add(new ConeGeometry(0.26, 0.9, 4), G3, x, 6.85, z, 0, PI / 4); } cadran(g, E, 0, 4.55, 1.3, 1.08, o.minuit()); g.box(3.1, 0.16, 2.7, NEIGE, 0, 6.1, 0); g.add(new ConeGeometry(1.55, 2.6, 4), '#6f8f86', 0, 7.5, 0, 0, PI / 4).add(new ConeGeometry(0.75, 1.2, 4), NEIGE, 0, 8.3, 0, 0, PI / 4); E.sph(0.14, '#ffd75e', 0, 8.95, 0); },
   ];
   const K = [4.6, 5.4, 5.2, 6.2, 8.6], W = [0, 6.6, 12.6, 18.8, 26];
 
@@ -217,7 +217,7 @@ export function hiver(o) {
     g.add(k.mesh()); if (E.p.length) g.add(E.mesh(f, 0));
     const moi = ft('#ff6a2b', '#ffcb55'); moi.position.set(-0.75, 0, 0.35); moi.rotation.y = 0.5; g.add(moi);
     const P = { malo: ['#ff6a2b', 1.9, 1.5], ines: ['#2a62c4', -1.5, 1.6], sacha: ['#15936d', 2.2, -0.7] }, eq = g0.team.map(i => { const q = ft(P[i][0], i === 'ines' ? '#fff' : '#ffcb55'); q.position.set(P[i][1], 0, P[i][2]); g.add(q); return q; });
-    return { s, g, W: w, D: d, lvl: l, o: {}, gens: [moi, ...eq], fx: [], night: M, team: g0.team.join() };
+    return { s, g, W: w, D: d, air: 1.9, lvl: l, o: {}, gens: [moi, ...eq], fx: [], night: M, team: g0.team.join() };
   }
   const socle = (g, c = '#26365e') => g.box(0.7, 0.62, 0.7, '#f4f7fb').box(0.8, 0.07, 0.8, c, 0, 0.62);
   const objets = {
@@ -228,7 +228,7 @@ export function hiver(o) {
     c1: { p: (w, d) => [-w / 2 + 0.75, -0.6], f: (g, E) => { g.cyl(0.4, 0.32, 0.16, '#8a6a4a', 0, 0, 0, 12); cigogne(g, 0, 0.12, 0, 1.05, 1); } },
     c2: { p: (w, d) => [w / 2 - 2.1, -d / 2 + 0.6], f: (g, E) => { appareils.nas(g, E); } },
     z1: { p: (w, d) => [w / 2 - 0.7, d / 2 - 0.9], f: (g, E) => { socle(g, '#4b2a86'); g.box(0.46, 0.38, 0.2, '#ffcb55', 0, 0.7); N(g, 0.15, 0.04, '#9fb0cc', 0, 1.1, 0); g.box(0.08, 0.14, 0.04, '#1a1140', 0, 0.82, 0.1); } },
-    h1b: { p: (w, d) => [1.35, -d / 2 + 0.2], f: (g, E) => { cadran(g, E, 0, 2.15, 0, 0.55); } },
+    h1b: { p: (w, d) => [1.35, -d / 2 + 0.2], f: (g, E) => { cadran(g, E, 0, 2.15, 0, 0.55, o.minuit()); } },
     h2b: { p: (w, d) => [-0.2, d / 2 - 0.95], f: (g, E) => { socle(g, '#ff6a2b'); g.cyl(0.32, 0.36, 0.14, '#8a5a3c', 0, 0.7, 0, 18).sph(0.36, '#d8ecfa', 0, 1.14, 0); E.sph(0.05, '#ffd75e', 0, 1.56, 0); g.cyl(0.02, 0.1, 0.36, '#d99a86', 0, 1.46, 0, 8); } },
     clim: { p: (w, d) => [-w / 2 + 0.55, -d / 2 + 2.1], r: PI / 2, f: (g, E) => { g.box(1.1, 1.5, 0.6, '#eef3fc').box(0.9, 0.5, 0.05, '#9fb0cc', 0, 0.15, 0.3); for (let i = 0; i < 4; i++) g.box(0.84, 0.03, 0.06, '#5d6a88', 0, 0.22 + i * 0.11, 0.32); g.add(new CylinderGeometry(0.3, 0.3, 0.06, 22), '#26365e', 0, 1.05, 0.3, PI / 2); E.box(0.3, 0.1, 0.03, '#8fe3ea', 0, 1.36, 0.32); } },
     ondu: { p: (w, d) => [w / 2 - 0.65, -d / 2 + 2.5], r: -PI / 2, f: (g, E) => { g.box(0.8, 1.15, 0.65, '#26365e').box(0.84, 0.1, 0.69, '#ffcb55', 0, 1.15); E.box(0.14, 0.3, 0.03, '#ffcb55', 0.04, 0.78, 0.34, 0, 0, -0.35).box(0.14, 0.3, 0.03, '#ffcb55', -0.04, 0.52, 0.34, 0, 0, -0.35); for (let i = 0; i < 4; i++) E.box(0.1, 0.06, 0.03, '#7dffc4', -0.2 + i * 0.13, 0.28, 0.34); } },
