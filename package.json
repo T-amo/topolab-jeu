@@ -1,1 +1,1 @@
-{"name":"topolab-jeu","private":true,"version":"2.0.0","scripts":{"build":"node src/construire.mjs","test":"node tests/20-non-regression.js"},"devDependencies":{"esbuild":"^0.25.0","lucide-react":"^1.70.0","react":"^19.3.1","react-dom":"^19.3.1","three":"0.160.0"}}
+{"name":"topolab-jeu","private":true,"version":"3.0.0","scripts":{"build":"node src/construire.mjs","test":"node tests/20-non-regression.js"},"devDependencies":{"esbuild":"^0.25.0","lucide-react":"^1.70.0","react":"^19.3.1","react-dom":"^19.3.1","three":"0.160.0"}}

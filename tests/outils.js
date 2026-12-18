@@ -2,7 +2,7 @@
    Le jeu testé n'est jamais modifié sur le disque : les essais de logique
    demandent seulement à la page d'exposer quelques fonctions de plus. */
 const http = require('http'), fs = require('fs'), path = require('path');
-const { chromium } = require('/opt/npm-tools/node_modules/playwright');
+const { chromium } = (() => { try { return require('playwright'); } catch { return require('/opt/npm-tools/node_modules/playwright'); } })();
 const JEU = process.env.JEU || path.join(__dirname, '..', 'jeu');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mp3': 'audio/mpeg' };
 
@@ -22,7 +22,7 @@ function serveur(dossier = JEU, transforme) {
 const expose = (nom, b) => nom !== 'index.html' ? b : Buffer.from(b.toString('utf8').replace('const ESSAI=true', 'const ESSAI=' + !!process.env.ESSAI).replace(/window\.__t=\{[^}]*\}|\/\*ACCROCHE-ESSAIS\*\//, 'window.__t={J,G:()=>g3,SITES,MS,check,ping,ticket,D,S:()=>S,KIND,ecarts,prochaine,pose1,sain,lease,route,ITEM,neufDe,PIR,ALL,LV,TEAM,CLUE,A,quests,def,link,tap,save,fill,nextM,attaque,apply,indice,setS:v=>{S=v;render()},guide:()=>guide,niv:()=>niv,mode:()=>mode,marks:()=>marks,busy:()=>busy,monte:()=>monte,render};'));
 
 async function navigateur() {
-  return chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
+  return chromium.launch({ executablePath: fs.existsSync('/usr/bin/google-chrome') ? '/usr/bin/google-chrome' : undefined, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
 }
 /* page prête à jouer ; sans3d : le jeu bascule sur son plan 2D de secours */
 async function page(nav, srv, o = {}) {
