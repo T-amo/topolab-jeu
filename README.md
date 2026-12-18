@@ -1,5 +1,9 @@
 # TopoLab, la boîte réseau
 
+**Jouer : https://t-amo.github.io/topolab-jeu/**
+
+![La ville de TopoLab](jeu/apercu.jpg)
+
 Un jeu de gestion en français, dans le navigateur : tu diriges une petite entreprise informatique et tu apprends le réseau en dépannant des clients. Sur ordinateur et sur téléphone.
 
 ## Les trois mondes
@@ -25,7 +29,18 @@ python3 -m http.server 8000
 
 Puis ouvrir http://localhost:8000.
 
-Le bouton « Avancer » et les raccourcis « Monde 2 » et « Monde 3 » servent aux essais. Ils se retirent dans Entreprise, Options.
+## Mode créateur
+
+Pour essayer le jeu sans tout rejouer, ajouter `#demo` à l'adresse, ou toucher cinq fois « TopoLab, version » dans l'onglet Entreprise. Deux boutons apparaissent :
+
+- **Avancer** joue la suite tout seul, pour regarder.
+- **Sauter** passe une mission, finit un monde, change de monde ou ajoute 10 000 €.
+
+Les joueurs ne les voient pas sur le site. En local, ils s'affichent d'office.
+
+## Mise en ligne
+
+Chaque envoi sur `main` qui touche à `jeu/` met le site à jour tout seul (`.github/workflows/pages.yml`).
 
 ## Modifier le jeu
 
