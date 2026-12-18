@@ -14,6 +14,8 @@ Un jeu de gestion en français, dans le navigateur : tu diriges une petite entre
 | **Strasbourg en hiver** (8 missions) | monter et héberger des serveurs, zone isolée, boucles et STP, sauvegardes, répartition de charge |
 | **Le train de nuit** (14 missions) | ligne de commande, routes, sous-réseaux, trunk, ACL, OSPF, VPN, NAT, puis des gardes de nuit sans fin |
 
+Chaque notion nouvelle commence par une mini-leçon d'une minute : quelques dessins animés, puis un petit essai sans note. Les dépannages racontent de vraies pannes, parfois à plusieurs causes, et le bouton « Diagnostic » les cherche étage par étage, comme le modèle OSI.
+
 En plus : six petits cours animés, et le simulateur TopoLab complet en mode libre (onglet Cours, « Le labo »).
 
 Le réseau est vraiment calculé : une solution différente de celle prévue marche si elle est juste.
@@ -54,6 +56,8 @@ npm run build
 | Monde 1, écrans, argent | `jeu/index.html` | rien à faire |
 | Monde 2 | `jeu/monde2.js` | rien à faire |
 | Monde 3, gardes, labo | `jeu/monde3.js`, `jeu/garde.js`, `jeu/labo.js` | rien à faire |
+| Mini-leçons | `jeu/lecons.js` | `node tests/71-lecons.js` |
+| Histoires de pannes, diagnostic OSI | `jeu/pannes.js` | `node tests/72-pannes.js` |
 | Décors 3D | `src/g3.js`, `src/hiver.js`, `src/train.js` | `npm run build` |
 | Petits cours | `src/cours.js` | `npm run build` |
 | Simulateur | `src/simu/` | `npm run build` |
